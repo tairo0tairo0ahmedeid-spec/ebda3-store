@@ -276,7 +276,6 @@
 <div class="hero">
   <h2>📚 احجز كتبك المدرسية</h2>
   <p>أكبر تشكيلة من الكتب المدرسية لجميع المراحل الدراسية</p>
-  <div class="discount-badge">🎉 خصم 15% عند حجز 7 كتب أو أكثر</div>
 </div>
 
 <div class="tabs-section">
@@ -329,6 +328,10 @@
 <script>
 const WHATSAPP = '201026465145';
 
+const books3rd = [
+  { name: 'المعاصر انجليزي', price: 200 },
+];
+
 const packages3rd = [
   {
     id: 'pkg_math', type: 'math', icon: '📐',
@@ -380,10 +383,10 @@ const grades = [
       { name: 'سلاح التلميذ عربي', price: 130 },
       { name: 'سلاح التلميذ انجليزي', price: 95 },
       { name: 'سلاح التلميذ رياضيات', price: 120 },
-      { name: 'سلاح التلميذ دين', price: 70 },
+      { name: 'سلاح التلميذ دين', price: 85 },
       { name: 'الأضواء عربي', price: 110 },
       { name: 'الأضواء رياضيات', price: 110 },
-      { name: 'المعاصر MATH', price: 170 },
+      { name: 'المعاصر MATH', price: 180 },
       { name: 'المعاصر رياضيات', price: 110 },
       { name: 'المعاصر انجليزي', price: 125 },
       { name: 'التاسيس السليم عربي', price: 120 },
@@ -394,7 +397,7 @@ const grades = [
       { name: 'قطر الندى رياضيات', price: 100 },
       { name: 'BIT BY BIT', price: 120 },
       { name: 'STEP AHEAD', price: 110 },
-      { name: 'CONECT +', price: 130 },
+      { name: 'CONECT +', price: 135 },
     ]
   },
   {
@@ -403,7 +406,7 @@ const grades = [
       { name: 'سلاح التلميذ عربي', price: 130 },
       { name: 'سلاح التلميذ انجليزي', price: 120 },
       { name: 'سلاح التلميذ رياضيات', price: 120 },
-      { name: 'سلاح التلميذ دين', price: 75 },
+      { name: 'سلاح التلميذ دين', price: 85 },
       { name: 'الأضواء عربي', price: 115 },
       { name: 'الأضواء رياضيات', price: 125 },
       { name: 'المعاصر انجليزي', price: 125 },
@@ -411,7 +414,7 @@ const grades = [
       { name: 'GEM', price: 110 },
       { name: 'BIT BY BIT', price: 100 },
       { name: 'STEP AHEAD', price: 120 },
-      { name: 'CONECT +', price: null },
+      { name: 'CONECT +', price: 150 },
       { name: 'المعاصر MATH', price: null },
       { name: 'المعاصر رياضيات', price: null },
       { name: 'التأسيس السليم رياضيات', price: null },
@@ -430,7 +433,7 @@ const grades = [
       { name: 'GEM', price: 130 },
       { name: 'BIT BY BIT', price: 130 },
       { name: 'STEP AHEAD', price: null },
-      { name: 'CONECT +', price: null },
+      { name: 'CONECT +', price: 150 },
       { name: 'المعاصر MATH', price: null },
       { name: 'المعاصر رياضيات', price: null },
     ]
@@ -457,7 +460,8 @@ const grades = [
       { name: 'المعاصر SCIENCE', price: null },
       { name: 'BIT BY BIT', price: null },
       { name: 'STEP AHEAD', price: null },
-      { name: 'CONECT +', price: null },
+      { name: 'CONECT +', price: 140 },
+      { name: 'سلاح التلميذ دين', price: 85 },
     ]
   },
   {
@@ -482,7 +486,8 @@ const grades = [
       { name: 'المعاصر SCIENCE', price: null },
       { name: 'BIT BY BIT', price: null },
       { name: 'STEP AHEAD', price: null },
-      { name: 'CONECT +', price: null },
+      { name: 'CONECT +', price: 140 },
+      { name: 'سلاح التلميذ دين', price: 85 },
     ]
   },
   {
@@ -507,7 +512,8 @@ const grades = [
       { name: 'المعاصر SCIENCE', price: null },
       { name: 'BIT BY BIT', price: null },
       { name: 'STEP AHEAD', price: null },
-      { name: 'CONECT +', price: null },
+      { name: 'CONECT +', price: 145 },
+      { name: 'سلاح التلميذ دين', price: 85 },
     ]
   },
   {
@@ -527,6 +533,7 @@ const grades = [
       { name: 'المعاصر SCIENCE', price: null },
       { name: 'BIT BY BIT', price: null },
       { name: 'CONECT +', price: null },
+      { name: 'HALLO +', price: 160 },
     ]
   },
   {
@@ -536,23 +543,30 @@ const grades = [
       { name: 'الامتحان دراسات', price: 150 },
       { name: 'الامتحان علوم', price: 145 },
       { name: 'المعاصر رياضيات', price: 180 },
-      { name: 'المعاصر انجليزي', price: null },
+      { name: 'المعاصر انجليزي', price: 155 },
       { name: 'الاضواء رياضيات', price: null },
       { name: 'الاضواء عربي', price: 165 },
       { name: 'الاضواء دراسات', price: null },
       { name: 'الاضواء علوم', price: 145 },
       { name: 'GEM', price: 155 },
       { name: 'المعاصر MATH', price: null },
-      { name: 'المعاصر SCIENCE', price: null },
+      { name: 'المعاصر SCIENCE', price: 250 },
       { name: 'BIT BY BIT', price: null },
       { name: 'CONECT +', price: null },
+      { name: 'HALLO +', price: 155 },
     ]
   },
   {
     id: 'grade9', label: 'ثالث إعدادي',
     books: [
-      { name: 'المعاصر انجليزي', price: 145 },
-      { name: 'الاضواء عربي', price: 145 },
+      { name: 'المعاصر انجليزي', price: 165 },
+      { name: 'الاضواء عربي', price: 170 },
+      { name: 'الامتحان دراسات', price: 165 },
+      { name: 'الامتحان عربي', price: 175 },
+      { name: 'المعاصر رياضيات', price: 140 },
+      { name: 'الاضواء رياضيات', price: 135 },
+      { name: 'الاضواء انجليزي GEM', price: 155 },
+      { name: 'HALLO +', price: 160 },
     ]
   },
   {
@@ -620,6 +634,30 @@ function buildContent() {
   if (!grade) return;
 
   if (grade.packages) {
+    const booksHtml3rd = books3rd.map(book => {
+      const cartItem = getCartItem('grade12', book.name);
+      const selected = !!cartItem;
+      const qty = cartItem ? cartItem.qty : 0;
+      const safeName = book.name.replace(/'/g, "\\'");
+      return `
+        <div class="book-card ${selected ? 'selected' : ''}"
+             onclick="${selected ? '' : `addBook('grade12','${safeName}',${book.price},'ثالث ثانوي')`}">
+          <div class="book-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+          </div>
+          <div class="book-name">${book.name}</div>
+          <div class="book-price">${book.price} <span>جنيه</span></div>
+          <div class="book-qty-row">
+            <button class="bq-btn minus" onclick="event.stopPropagation();changeBookQty('grade12','${safeName}',-1)">−</button>
+            <span class="bq-num">${qty}</span>
+            <button class="bq-btn" onclick="event.stopPropagation();changeBookQty('grade12','${safeName}',1)">+</button>
+          </div>
+        </div>`;
+    }).join('');
+
     const pkgHtml = packages3rd.map(pkg => {
       const item = getCartItem('grade12', pkg.name);
       const sel = !!item;
@@ -645,6 +683,11 @@ function buildContent() {
     }).join('');
     main.innerHTML = `
       <div class="packages-section">
+        <div class="grade-header" style="margin-bottom:16px">
+          <div class="grade-badge">كتب ثالث ثانوي</div>
+          <div class="grade-line"></div>
+        </div>
+        <div class="books-grid" style="margin-bottom:32px">${booksHtml3rd}</div>
         <div class="offer-banner">
           <div class="offer-pulse"></div>
           <div class="offer-text">
@@ -728,13 +771,11 @@ function changePkgQty(pkgName, delta) {
 function calcTotal() {
   const books = cart.filter(i => !i.isPackage);
   const pkgs  = cart.filter(i => i.isPackage);
-  const booksRaw   = books.reduce((s, i) => s + i.unitPrice * i.qty, 0);
-  const pkgsTotal  = pkgs.reduce((s, i) => s + i.unitPrice * i.qty, 0);
-  const totalQty   = books.reduce((s, i) => s + i.qty, 0);
-  const discount   = totalQty >= 7 ? 0.15 : 0;
-  const raw        = booksRaw + pkgsTotal;
-  const final      = Math.round(booksRaw * (1 - discount)) + pkgsTotal;
-  return { raw, discount, final, totalQty };
+  const booksRaw  = books.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+  const pkgsTotal = pkgs.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+  const raw   = booksRaw + pkgsTotal;
+  const final = raw;
+  return { raw, final, totalQty: books.reduce((s,i)=>s+i.qty,0) };
 }
 
 /* ---- RENDER CART ---- */
@@ -747,7 +788,7 @@ function renderCart() {
     return;
   }
 
-  const { raw, discount, final, totalQty } = calcTotal();
+  const { raw, final, totalQty } = calcTotal();
 
   body.innerHTML = cart.map(item => {
     const lineTotal = (item.unitPrice * item.qty).toLocaleString();
@@ -767,16 +808,10 @@ function renderCart() {
       <div class="cart-item-price">${lineTotal} ج</div>
       <button class="remove-btn" onclick="removeItem('${item.gradeId}','${safeName}')">🗑</button>
     </div>`;
-  }).join('') +
-  (totalQty >= 7
-    ? `<div class="discount-info">🎉 مبروك! هتاخد خصم 15% على الكتب</div>`
-    : totalQty >= 5
-    ? `<div class="discount-info">💡 ضيف ${7 - totalQty} نسخة تاني وهتاخد خصم 15%!</div>`
-    : '');
+  }).join('');
 
   document.getElementById('totalAmount').textContent = final.toLocaleString() + ' جنيه';
-  document.getElementById('discountInfo').textContent = discount > 0
-    ? `✅ وفرت ${(raw - final).toLocaleString()} جنيه بخصم الـ 15%` : '';
+  document.getElementById('discountInfo').textContent = '';
   footer.style.display = 'block';
 }
 
@@ -818,7 +853,7 @@ function sendWhatsApp() {
   if (!phone) { alert('من فضلك ادخل رقم واتساب'); return; }
   if (cart.length === 0) { alert('السلة فارغة!'); return; }
 
-  const { raw, discount, final } = calcTotal();
+  const { raw, final } = calcTotal();
 
   let msg = `🌟 *طلب حجز كتب - مكتبة إبداع*\n\n`;
   msg += `👤 *اسم العميل:* ${name}\n`;
@@ -831,11 +866,7 @@ function sendWhatsApp() {
     msg += `${i + 1}. ${item.name} (${item.gradeLabel})${qtyText} — ${lineTotal} جنيه\n`;
   });
 
-  msg += `\n💰 *الإجمالي قبل الخصم:* ${raw.toLocaleString()} جنيه`;
-  if (discount > 0) {
-    msg += `\n🎉 *خصم 15%:* -${(raw - final).toLocaleString()} جنيه`;
-  }
-  msg += `\n✅ *الإجمالي النهائي:* ${final.toLocaleString()} جنيه`;
+  msg += `\n✅ *الإجمالي:* ${final.toLocaleString()} جنيه`;
   msg += `\n\n✨ _إبداع وراء كل طالب متفوق_`;
 
   const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
