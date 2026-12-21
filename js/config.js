@@ -4,9 +4,11 @@
 // ممنوع نهائياً: service_role أو أي secret key.
 // =====================================================================
 
-export const SUPABASE_URL = '';       // مثال: 'https://xxxx.supabase.co'
-export const SUPABASE_ANON_KEY = '';  // مفتاح anon / publishable
-export const ADMIN_EMAIL = '';        // إيميل مستخدم الإدارة في Supabase Auth
+export const SUPABASE_URL = 'https://vfmdcgniyjzlldbwayyr.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_tuB107WihGzySALAyB6tGg_wvhu6akd';  // publishable (آمن، الحماية بـ RLS)
+// إيميل مستخدم الإدارة: مش إيميل حقيقي عشان الريبو Public.
+// النطاق .test محجوز عالمياً ومحدش يقدر يمتلكه، فمحدش يقدر يستلم رسالة "استرجاع كلمة السر" عليه.
+export const ADMIN_EMAIL = 'admin@ebda3.test';
 
 // المراحل (الترتيب الرسمي)
 export const STAGES = [
