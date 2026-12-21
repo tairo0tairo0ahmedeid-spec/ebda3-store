@@ -48,4 +48,8 @@ export const DEFAULT_SETTINGS = {
   announcement_text: 'الحجز مفتوح لكتب الفصل الدراسي الثاني — احجز بدري واضمن نسختك',
   show_whatsapp_button: 'true',
   orders_open: 'true',
+  // الدفع بإنستاباي (بيظهر في رسالة تأكيد الطلب)
+  instapay_enabled: 'true',
+  instapay_number: '01095619865',
+  instapay_name: 'عادل محمد',
 };

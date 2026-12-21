@@ -464,15 +464,40 @@ async function submitOrder() {
     $('#formErr').innerHTML = `<div class="ferr" role="alert">${esc(errorMessage(code))}</div>`;
   }
 }
+// 01095619865 → 010 9561 9865 (أسهل في القراية والكتابة)
+const spacedPhone = p => String(p).replace(/^(\d{3})(\d{4})(\d+)$/, '$1 $2 $3');
+function payHTML(orderNo, total) {
+  const num = String(settings.instapay_number || '').replace(/\D/g, '');
+  if (settings.instapay_enabled !== 'true' || !num) return '';
+  const wa = String(settings.whatsapp_number || '').replace(/\D/g, '');
+  const msg = `مرحباً، دي صورة تحويل إنستاباي لطلب رقم #${orderNo} (${formatPrice(total)})`;
+  return `<div class="pay">
+      <div class="pay-h"><span class="ip" aria-hidden="true">InstaPay</span><b>لتأكيد الحجز حوّل ${formatPrice(total)} على إنستاباي</b></div>
+      <div class="pay-n"><span dir="ltr" id="ipNum">${esc(spacedPhone(num))}</span>
+        <button type="button" class="copy" id="ipCopy" data-num="${esc(num)}">نسخ الرقم</button></div>
+      <div class="pay-name">باسم: <b>${esc(settings.instapay_name || '')}</b></div>
+      <p>بعد التحويل ابعت صورة التحويل ورقم طلبك على واتساب.</p>
+      ${wa ? `<a class="btn btn-wa" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ICON.wa} ابعت صورة التحويل</a>` : ''}
+    </div>`;
+}
 function showSuccess(orderNo) {
   view = 'done';
+  const { t } = totals();
   $('#dTitle').textContent = 'تم الحجز';
   $('#dBody').innerHTML = `<div class="success"><canvas class="confetti" aria-hidden="true"></canvas>
     <svg class="ck" viewBox="0 0 100 100" aria-hidden="true"><circle class="c1" cx="50" cy="50" r="44"/><path class="c2" d="M30 52l13 13 27-29"/></svg>
     <h4>تم استلام طلبك بنجاح</h4>
     <div class="no">#${esc(orderNo)}</div>
+    ${payHTML(orderNo, t)}
     <p>سيتم التواصل معك لمتابعة طلبك في أقرب وقت ممكن.</p>
     <p class="sl">${esc(settings.slogan)}</p></div>`;
+  $('#ipCopy')?.addEventListener('click', async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(b.dataset.num); }
+    catch { const r = document.createRange(); r.selectNodeContents($('#ipNum')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    b.textContent = 'اتنسخ ✓';
+    setTimeout(() => { b.textContent = 'نسخ الرقم'; }, 2000);
+  });
   $('#dFoot').innerHTML = '<button class="btn btn-primary" type="button" id="doneBtn">تمام</button>';
   $('#doneBtn').addEventListener('click', closeCart);
   $('#doneBtn').focus();

@@ -634,6 +634,14 @@ function renderSettings() {
       <div class="toggles"><label class="sw"><input type="checkbox" name="announcement_enabled"${chk('announcement_enabled')}><span></span> إظهار الشريط فوق الصفحة</label></div>
       ${f('announcement_text', 'نص الإعلان', 'maxlength="140"')}
     </div>
+    <div class="card"><h2>الدفع بإنستاباي</h2>
+      <div class="toggles"><label class="sw"><input type="checkbox" name="instapay_enabled"${chk('instapay_enabled')}><span></span> إظهار بيانات التحويل في رسالة تأكيد الطلب</label></div>
+      <div class="two">
+        ${f('instapay_number', 'رقم إنستاباي', 'inputmode="tel" dir="ltr" maxlength="20"')}
+        ${f('instapay_name', 'باسم', 'maxlength="60"')}
+      </div>
+      <span class="hint">الزبون بيشوف المبلغ المطلوب والرقم والاسم، وزرار يبعت صورة التحويل على الواتساب.</span>
+    </div>
     <div class="card"><h2>زرار الواتساب</h2>
       <div class="toggles"><label class="sw"><input type="checkbox" name="show_whatsapp_button"${chk('show_whatsapp_button')}><span></span> إظهار زرار "استفسار على واتساب" في الموقع</label></div>
     </div>
@@ -666,18 +674,23 @@ $('#setForm').addEventListener('submit', async e => {
     announcement_text: v('announcement_text'),
     announcement_enabled: String(fd.has('announcement_enabled')), show_whatsapp_button: String(fd.has('show_whatsapp_button')),
     contact_phone: normalizePhone(v('contact_phone')),
+    instapay_enabled: String(fd.has('instapay_enabled')),
+    instapay_number: normalizePhone(v('instapay_number')),
+    instapay_name: v('instapay_name'),
     whatsapp_number: v('whatsapp_number').replace(/[^\d]/g, '').replace(/^00/, '').replace(/^0(?=1)/, '20'),
   };
   if (!out.store_name) { err.textContent = 'اكتب اسم المحل.'; return $('#s-store_name').focus(); }
   if (out.contact_phone && !isValidPhone(out.contact_phone) && !/^0\d{8,10}$/.test(out.contact_phone)) { err.textContent = 'رقم التليفون مش مظبوط.'; return $('#s-contact_phone').focus(); }
   if (out.show_whatsapp_button === 'true' && !/^20\d{10}$/.test(out.whatsapp_number)) { err.textContent = 'رقم الواتساب لازم يكون بالكود الدولي، مثال: 201026465145'; return $('#s-whatsapp_number').focus(); }
+  if (out.instapay_enabled === 'true' && !isValidPhone(out.instapay_number)) { err.textContent = 'رقم إنستاباي لازم يكون 11 رقم ويبدأ بـ 01.'; return $('#s-instapay_number').focus(); }
+  if (out.instapay_enabled === 'true' && !out.instapay_name) { err.textContent = 'اكتب الاسم اللي هيظهر مع رقم إنستاباي.'; return $('#s-instapay_name').focus(); }
   if (out.announcement_enabled === 'true' && !out.announcement_text) { err.textContent = 'اكتب نص الإعلان أو اقفل الشريط.'; return $('#s-announcement_text').focus(); }
   const btn = $('#setSave');
   busy(btn, true, 'جاري الحفظ…');
   try {
     await api.saveSettings(out);
     Object.assign(settings, out);
-    $('#s-contact_phone').value = out.contact_phone; $('#s-whatsapp_number').value = out.whatsapp_number;
+    $('#s-contact_phone').value = out.contact_phone; $('#s-whatsapp_number').value = out.whatsapp_number; $('#s-instapay_number').value = out.instapay_number;
     toast('الإعدادات اتحفظت ✓ — هتظهر في الموقع مع أول تحديث للصفحة');
   } catch (x) { handle(x); }
   finally { busy(btn, false); }
