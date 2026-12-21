@@ -149,6 +149,14 @@ qInput.addEventListener('input', debounce(() => {
 $('#qClear').addEventListener('click', () => { clearQuery(); renderGrades(); renderPanel(true); qInput.focus(); });
 
 /* ===================== الكروت ===================== */
+// سعر 0 = الكتاب متاح للحجز بس سعره لسه ماتحددش (null = قريباً ومش متاح)
+const priceLabel = p => p > 0 ? formatPrice(p) : 'السعر قريباً';
+const tagHTML = p => p > 0 ? `<span class="price">${formatNumber(p)} <small>جنيه</small></span>` : '<span class="soon">السعر قريباً</span>';
+function totalLabel(t) {
+  const pending = [...cart.keys()].some(id => byId.get(id)?.price === 0);
+  if (!pending) return formatPrice(t);
+  return t > 0 ? `${formatPrice(t)} <small>+ كتب سعرها لسه</small>` : 'هيتحدد مع نزول الأسعار';
+}
 function ctrlHTML(b) {
   if (b.price == null) return '';
   const q = cart.get(b.id) || 0;
@@ -166,7 +174,7 @@ function cardHTML(b, i) {
   return `<article class="card${q ? ' sel' : ''}${soon ? ' dim' : ''}" data-id="${esc(b.id)}" style="--i:${Math.min(i, 12)}${colors}">
     ${cover}
     <h4>${highlight(b.name, query)}${query ? `<small>${esc(g.label)}</small>` : ''}</h4>
-    <div class="row">${soon ? '<span class="soon">قريباً</span>' : `<span class="price">${formatNumber(b.price)} <small>جنيه</small></span>`}${ctrlHTML(b)}</div>
+    <div class="row">${soon ? '<span class="soon">قريباً</span>' : `${tagHTML(b.price)}`}${ctrlHTML(b)}</div>
   </article>`;
 }
 function pkgHTML(b) {
@@ -175,7 +183,7 @@ function pkgHTML(b) {
     ${b.is_offer ? '<span class="ribbon">عرض محدود</span>' : ''}
     <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PKG_ICONS[theme]}</svg></div>
     <h4>${esc(b.name)}</h4><p>${esc(b.description || '')}</p>
-    <div class="row">${b.price == null ? '<span class="soon">قريباً</span>' : `<span class="price">${formatNumber(b.price)} <small>جنيه</small></span>`}${ctrlHTML(b)}</div>
+    <div class="row">${b.price == null ? '<span class="soon">قريباً</span>' : `${tagHTML(b.price)}`}${ctrlHTML(b)}</div>
   </article>`;
 }
 function skeleton(n = 8) {
@@ -309,7 +317,7 @@ function restoreCart() {
     const b = byId.get(it && it.book_id), qty = Math.min(50, Math.max(1, parseInt(it && it.qty, 10) || 0));
     if (!b || b.price == null || !qty) { removed++; continue; }
     cart.set(b.id, qty);
-    if (it.price != null && it.price !== b.price) cartNotes.push(`سعر "${b.name}" اتغير من ${formatNumber(it.price)} لـ ${formatPrice(b.price)}`);
+    if (it.price != null && it.price !== b.price) cartNotes.push(`سعر "${b.name}" اتغير من ${formatNumber(it.price)} لـ ${priceLabel(b.price)}`);
   }
   if (removed) cartNotes.unshift(removed === 1 ? 'كتاب من سلتك مبقاش متاح، فشلناه.' : `${removed} كتب من سلتك مبقتش متاحة، فشلناها.`);
   saveCart();
@@ -379,18 +387,18 @@ function renderDrawer() {
     body.innerHTML = notes + sortedCart().map(([id, q], i) => {
       const b = byId.get(id), g = GRADE[b.grade_id];
       return `<div class="ci" data-cid="${esc(id)}" style="--i:${i}"><div class="mini">${coverInner(b)}</div>
-        <div class="t"><b>${esc(b.name)}</b><span>${esc(g.label)} · ${formatPrice(b.price)}</span></div>
+        <div class="t"><b>${esc(b.name)}</b><span>${esc(g.label)} · ${priceLabel(b.price)}</span></div>
         <div class="step"><button type="button" data-c="inc" aria-label="زيادة ${esc(b.name)}">+</button><output>${q}</output>
         <button type="button" data-c="dec" aria-label="${q === 1 ? 'شيل' : 'نقص'} ${esc(b.name)}">${q === 1 ? ICON.trash : '−'}</button></div></div>`;
     }).join('');
-    foot.innerHTML = `<div class="total">الإجمالي <b>${formatPrice(t)}</b></div>
+    foot.innerHTML = `<div class="total">الإجمالي <b>${totalLabel(t)}</b></div>
       ${ordersOpen() ? '<button class="btn btn-primary" type="button" id="toForm">إتمام الحجز</button>'
         : '<div class="ferr">استقبال الطلبات متوقف مؤقتاً. سلتك محفوظة، ارجع بعد شوية.</div>'}`;
     $('#toForm')?.addEventListener('click', () => { view = 'form'; renderDrawer(); $('#fName').focus(); });
   } else if (view === 'form') {
     title.textContent = 'بياناتك';
     const rows = sortedCart().map(([id, q]) => { const b = byId.get(id);
-      return `<li><span>${esc(b.name)} <small>(${esc(GRADE[b.grade_id].short)})</small>${q > 1 ? ' × ' + q : ''}</span><b>${formatNumber(b.price * q)}</b></li>`; }).join('');
+      return `<li><span>${esc(b.name)} <small>(${esc(GRADE[b.grade_id].short)})</small>${q > 1 ? ' × ' + q : ''}</span><b>${b.price > 0 ? formatNumber(b.price * q) : 'السعر قريباً'}</b></li>`; }).join('');
     body.innerHTML = `<form class="form" id="form" novalidate>
       <div class="field" id="fN"><label for="fName">الاسم</label>
         <input id="fName" name="name" autocomplete="name" maxlength="80" placeholder="مثال: أحمد محمد" required></div>
@@ -403,7 +411,7 @@ function renderDrawer() {
       <button type="button" class="link" id="back">تعديل السلة</button>
       <button type="submit" hidden></button>
     </form>`;
-    foot.innerHTML = `<div class="total">الإجمالي <b>${formatPrice(t)}</b></div>
+    foot.innerHTML = `<div class="total">الإجمالي <b>${totalLabel(t)}</b></div>
       <button class="btn btn-primary" type="button" id="send" ${ordersOpen() ? '' : 'disabled'}>تأكيد الحجز</button>`;
     $('#back').addEventListener('click', () => { view = 'cart'; renderDrawer(); });
     $('#send').addEventListener('click', submitOrder);

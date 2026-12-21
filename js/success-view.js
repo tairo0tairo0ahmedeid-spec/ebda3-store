@@ -15,7 +15,7 @@ export function successHTML(s, { orderNo, total, name }) {
   const num = String(s.instapay_number || '').replace(/\D/g, '');
   const wa = String(s.whatsapp_number || '').replace(/\D/g, '');
   let pay = '';
-  if (s.instapay_enabled === 'true' && num) {
+  if (s.instapay_enabled === 'true' && num && Number(total) > 0) {   // مفيش تحويل لو السعر لسه ماتحددش
     const msg = fillTemplate(s.instapay_wa_text, vars);
     pay = `<div class="pay">
       <div class="pay-h"><span class="ip" aria-hidden="true">InstaPay</span>${s.instapay_title ? `<b>${text(s.instapay_title, vars)}</b>` : ''}</div>
