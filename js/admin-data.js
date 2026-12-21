@@ -4,7 +4,9 @@
 //   الوضع التجريبي مفيهوش أي حماية لأنه مفيهوش أي بيانات حقيقية.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL, DEFAULT_SETTINGS, GRADES } from './config.js';
 
-export const isDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
+// ?demo على السيرفر المحلي بس = تجربة اللوحة ببيانات وهمية حتى بعد الربط
+const localDemo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('demo');
+export const isDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY || localDemo;
 export const BUCKET = 'book-images';
 const ORDER_FIELDS = 'id,order_no,customer_name,phone,status,total,admin_note,created_at,order_items(book_id,book_name,grade_id,unit_price,qty)';
 const BOOK_FIELDS = 'id,grade_id,name,price,image_url,description,kind,theme,is_offer,is_active,sort_order';

@@ -3,6 +3,7 @@ import { STAGES, GRADES, DEFAULT_SETTINGS } from './config.js';
 import { escapeHtml as esc, formatNumber, formatPrice, normalizePhone, isValidPhone, debounce, foldArabic } from './utils.js';
 import { createBackend, isDemo, DataError } from './admin-data.js';
 import { loadImage, renderCover, toWebp } from './image-tool.js';
+import { successHTML } from './success-view.js';
 
 const $ = s => document.querySelector(s);
 const GRADE = Object.fromEntries(GRADES.map((g, i) => [g.id, { ...g, order: i }]));
@@ -634,20 +635,74 @@ function renderSettings() {
       <div class="toggles"><label class="sw"><input type="checkbox" name="announcement_enabled"${chk('announcement_enabled')}><span></span> إظهار الشريط فوق الصفحة</label></div>
       ${f('announcement_text', 'نص الإعلان', 'maxlength="140"')}
     </div>
-    <div class="card"><h2>الدفع بإنستاباي</h2>
-      <div class="toggles"><label class="sw"><input type="checkbox" name="instapay_enabled"${chk('instapay_enabled')}><span></span> إظهار بيانات التحويل في رسالة تأكيد الطلب</label></div>
-      <div class="two">
-        ${f('instapay_number', 'رقم إنستاباي', 'inputmode="tel" dir="ltr" maxlength="20"')}
-        ${f('instapay_name', 'باسم', 'maxlength="60"')}
+    <div class="card" id="msgCard"><h2>رسالة تأكيد الطلب</h2>
+      <p class="hint">دي الرسالة اللي الزبون بيشوفها بعد ما يحجز. تقدر تحط المتغيرات دي في أي نص، وهتتبدل لوحدها لكل طلب
+        (دوس عليها عشان تتحط مكان المؤشر):</p>
+      <div class="vars">${TPL_VARS.map(([v, d]) => `<button type="button" class="chip" data-var="${esc(v)}">${esc(v)} <small>${esc(d)}</small></button>`).join('')}</div>
+      <div class="msg-grid">
+        <div class="msg-fields">
+          ${f('success_title', 'العنوان', 'maxlength="80" data-tpl')}
+          ${ta('success_message', 'الرسالة', 400)}
+          <h3>مربع الدفع بإنستاباي</h3>
+          <div class="toggles"><label class="sw"><input type="checkbox" name="instapay_enabled"${chk('instapay_enabled')}><span></span> إظهار بيانات التحويل</label></div>
+          <div class="two">
+            ${f('instapay_number', 'رقم إنستاباي', 'inputmode="tel" dir="ltr" maxlength="20"')}
+            ${f('instapay_name', 'باسم', 'maxlength="60"')}
+          </div>
+          ${f('instapay_title', 'عنوان مربع الدفع', 'maxlength="120" data-tpl')}
+          ${ta('instapay_note', 'تعليمات تحت الرقم', 300)}
+          ${ta('instapay_wa_text', 'رسالة الواتساب الجاهزة (لما الزبون يدوس "ابعت صورة التحويل")', 300)}
+          <button type="button" class="link" id="msgReset">رجّع النصوص الأصلية</button>
+        </div>
+        <div class="msg-prev" aria-label="معاينة الرسالة">
+          <span class="prev-label">معاينة (طلب تجريبي)</span>
+          <div class="phone"><div class="success" id="msgPrev"></div></div>
+        </div>
       </div>
-      <span class="hint">الزبون بيشوف المبلغ المطلوب والرقم والاسم، وزرار يبعت صورة التحويل على الواتساب.</span>
     </div>
     <div class="card"><h2>زرار الواتساب</h2>
       <div class="toggles"><label class="sw"><input type="checkbox" name="show_whatsapp_button"${chk('show_whatsapp_button')}><span></span> إظهار زرار "استفسار على واتساب" في الموقع</label></div>
     </div>
     <div class="ferr" id="setErr" role="alert"></div>
     <div class="save-bar"><button class="btn primary" type="submit" id="setSave">حفظ التعديلات</button></div>`;
+  paintPreview();
 }
+
+/* ----- رسالة التأكيد: متغيرات + معاينة مباشرة ----- */
+const TPL_VARS = [['{رقم_الطلب}', 'مثلاً #128'], ['{المبلغ}', 'إجمالي الطلب'], ['{الاسم}', 'اسم الزبون']];
+const MSG_KEYS = ['success_title', 'success_message', 'instapay_title', 'instapay_note', 'instapay_wa_text'];
+function ta(k, label, max) {
+  return `<div class="field"><label for="s-${k}">${label}</label><textarea id="s-${k}" name="${k}" maxlength="${max}" rows="2" data-tpl>${esc(settings[k] ?? '')}</textarea></div>`;
+}
+function formSettings() {
+  const fd = new FormData($('#setForm')), o = { ...settings };
+  for (const [k, v] of fd.entries()) o[k] = String(v);
+  ['instapay_enabled', 'announcement_enabled', 'show_whatsapp_button'].forEach(k => { o[k] = String(fd.has(k)); });
+  return o;
+}
+function paintPreview() {
+  const box = $('#msgPrev');
+  if (box) box.innerHTML = successHTML(formSettings(), { orderNo: 128, total: 355, name: 'أحمد محمد' });
+}
+let lastTpl = null;
+$('#setForm').addEventListener('focusin', e => { if (e.target.hasAttribute('data-tpl')) lastTpl = e.target; });
+$('#setForm').addEventListener('input', debounce(paintPreview, 120));
+$('#setForm').addEventListener('click', e => {
+  const chip = e.target.closest('[data-var]');
+  if (chip) {
+    const el = lastTpl || $('#s-success_message');
+    const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+    el.value = el.value.slice(0, a) + chip.dataset.var + el.value.slice(b);
+    el.focus();
+    el.setSelectionRange(a + chip.dataset.var.length, a + chip.dataset.var.length);
+    return paintPreview();
+  }
+  if (e.target.id === 'msgReset') {
+    MSG_KEYS.forEach(k => { $('#s-' + k).value = DEFAULT_SETTINGS[k]; });
+    paintPreview();
+    toast('رجعت النصوص الأصلية — دوس "حفظ التعديلات" عشان تتطبق');
+  }
+});
 // زرار استقبال الطلبات بيتحفظ فوراً (أهم إعداد، مايستناش زرار الحفظ)
 $('#setForm').addEventListener('change', async e => {
   if (e.target.id !== 's-orders_open') return;
@@ -677,6 +732,7 @@ $('#setForm').addEventListener('submit', async e => {
     instapay_enabled: String(fd.has('instapay_enabled')),
     instapay_number: normalizePhone(v('instapay_number')),
     instapay_name: v('instapay_name'),
+    ...Object.fromEntries(MSG_KEYS.map(k => [k, v(k)])),
     whatsapp_number: v('whatsapp_number').replace(/[^\d]/g, '').replace(/^00/, '').replace(/^0(?=1)/, '20'),
   };
   if (!out.store_name) { err.textContent = 'اكتب اسم المحل.'; return $('#s-store_name').focus(); }
@@ -684,6 +740,7 @@ $('#setForm').addEventListener('submit', async e => {
   if (out.show_whatsapp_button === 'true' && !/^20\d{10}$/.test(out.whatsapp_number)) { err.textContent = 'رقم الواتساب لازم يكون بالكود الدولي، مثال: 201026465145'; return $('#s-whatsapp_number').focus(); }
   if (out.instapay_enabled === 'true' && !isValidPhone(out.instapay_number)) { err.textContent = 'رقم إنستاباي لازم يكون 11 رقم ويبدأ بـ 01.'; return $('#s-instapay_number').focus(); }
   if (out.instapay_enabled === 'true' && !out.instapay_name) { err.textContent = 'اكتب الاسم اللي هيظهر مع رقم إنستاباي.'; return $('#s-instapay_name').focus(); }
+  if (!out.success_title) { err.textContent = 'اكتب عنوان رسالة التأكيد.'; return $('#s-success_title').focus(); }
   if (out.announcement_enabled === 'true' && !out.announcement_text) { err.textContent = 'اكتب نص الإعلان أو اقفل الشريط.'; return $('#s-announcement_text').focus(); }
   const btn = $('#setSave');
   busy(btn, true, 'جاري الحفظ…');

@@ -187,6 +187,38 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .big-switch p{margin:0;font-size:14px;color:var(--ink-2)}
 .big-switch .sw{margin-inline-start:auto}
 .hint{font-size:13px;color:var(--ink-2)}
+/* رسالة تأكيد الطلب + المعاينة */
+#msgCard{max-width:none}
+.setform:has(#msgCard){max-width:1040px}
+.setform>.card:not(#msgCard),.setform>.big-switch{max-width:720px}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.vars .chip{min-height:34px;font-family:var(--f-body)}
+.vars .chip small{font-weight:600;color:var(--ink-2)}
+.msg-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.msg-fields h3{font-size:16px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.msg-fields textarea{min-height:64px}
+.msg-prev{position:sticky;top:76px}
+.prev-label{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:6px;text-align:center}
+.phone{border:8px solid var(--ink);border-radius:28px;background:var(--surface);padding:8px 10px;box-shadow:var(--shadow-lg);max-height:600px;overflow:auto}
+.phone a{pointer-events:none}
+.success{text-align:center;padding:14px 4px}
+.success svg.ck{width:64px;height:64px;margin:0 auto 6px}
+.success .c1{fill:none;stroke:var(--success);stroke-width:4}
+.success .c2{fill:none;stroke:var(--success);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.success h4{font-family:var(--f-head);font-size:18px;margin:0}
+.success .no{font-family:var(--f-head);font-size:26px;color:var(--sky-600);margin:2px 0 8px;direction:ltr}
+.success p{color:var(--ink-2);font-size:14px;margin:8px 0}
+.success .sl{color:var(--gold);font-weight:800}
+.pay{margin:6px 0 12px;padding:14px 10px;border-radius:var(--r);background:var(--sky-50);border:1.5px dashed var(--sky-200)}
+.pay-h{display:grid;justify-items:center;gap:6px;font-size:14px}
+.pay-h .ip{padding:2px 10px;border-radius:99px;background:#4B2A86;color:#fff;font-weight:800;font-size:11px}
+.pay-n{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.pay-n span{font-family:var(--f-head);font-size:21px;white-space:nowrap}
+.pay .copy{min-height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--sky-200);background:var(--surface);color:var(--sky-600);font-weight:800;font-size:12px}
+.pay-name{font-size:14px}
+.btn-wa{background:#1FA855;border-color:#1FA855;color:#fff;font-size:14px}
+.btn-wa svg{width:18px;height:18px}
+@media (max-width:900px){.msg-grid{grid-template-columns:1fr}.msg-prev{position:static;max-width:360px;margin:0 auto}}
 .save-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 0;background:linear-gradient(transparent,var(--paper) 30%)}
 
 /* ---------- النوافذ ---------- */

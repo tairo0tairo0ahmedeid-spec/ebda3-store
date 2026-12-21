@@ -48,8 +48,22 @@ export const DEFAULT_SETTINGS = {
   announcement_text: 'الحجز مفتوح لكتب الفصل الدراسي الثاني — احجز بدري واضمن نسختك',
   show_whatsapp_button: 'true',
   orders_open: 'true',
-  // الدفع بإنستاباي (بيظهر في رسالة تأكيد الطلب)
+  // رسالة تأكيد الطلب — المتغيرات: {رقم_الطلب} {المبلغ} {الاسم}
+  success_title: 'تم استلام طلبك بنجاح',
+  success_message: 'سيتم التواصل معك لمتابعة طلبك في أقرب وقت ممكن.',
+  // الدفع بإنستاباي (بيظهر جوه رسالة التأكيد)
   instapay_enabled: 'true',
   instapay_number: '01095619865',
   instapay_name: 'عادل محمد',
+  instapay_title: 'لتأكيد الحجز حوّل {المبلغ} على إنستاباي',
+  instapay_note: 'بعد التحويل ابعت صورة التحويل ورقم طلبك على واتساب.',
+  instapay_wa_text: 'مرحباً، دي صورة تحويل إنستاباي لطلب رقم {رقم_الطلب} ({المبلغ})',
 };
+
+// تعويض المتغيرات في نصوص الرسالة (النص بيتهرّب بعدها في مكان العرض)
+export function fillTemplate(text, { orderNo = '', amount = '', name = '' } = {}) {
+  return String(text ?? '')
+    .replaceAll('{رقم_الطلب}', orderNo === '' ? '' : '#' + orderNo)
+    .replaceAll('{المبلغ}', amount)
+    .replaceAll('{الاسم}', name);
+}
