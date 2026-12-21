@@ -1,0 +1,31 @@
+/* الهوية: ألوان، مقاسات، حركة — مشتركة بين الموقع ولوحة الإدارة */
+:root{
+  /* ورق وسماء */
+  --paper:#FAF6EE; --paper-2:#F2ECE0; --surface:#FFFFFF;
+  --sky-50:#F0F7FD; --sky-100:#E0EFFB; --sky-200:#C3DFF6; --sky-400:#6AAFE6; --sky-600:#1D64A6; --sky-700:#164F85;
+  --ink:#0E2B45;   /* نص: تباين 13:1 على الورق */
+  --ink-2:#4A6280; /* نص ثانوي: 5.6:1 */
+  --line:#E4E9EF;
+  --gold:#C8892E; --gold-bright:#E8A93A; --gold-soft:#F6E7CB; --gold-ink:#8A5A12;
+  --teal:#0B3B3C;  /* تيل اللوجو */
+  --cream:#F8F4EA;
+  --success:#1E8E5A; --danger:#C24141; --danger-soft:#FBEAEA; --warn-soft:#FFF4DC;
+
+  /* ألوان المراحل (نص أبيض عليها ≥ 4.5:1) */
+  --kg:#C2562F;   --kg-soft:#FCEDE6;
+  --pri:#1D64A6;  --pri-soft:#E6F0FA;
+  --prep:#2E6E68; --prep-soft:#E3F0EE;
+  --sec:#6C4BA0;  --sec-soft:#EFE9F7;
+
+  /* ثيمات الباكدجات */
+  --math:#1D64A6; --math-soft:#E3EFFA;
+  --physics:#B8501A; --physics-soft:#FCEBDD;
+  --bio:#1F7A4A; --bio-soft:#E1F3E8;
+
+  --r-sm:10px; --r:16px; --r-lg:22px;
+  --shadow:0 1px 2px rgba(14,43,69,.05),0 4px 14px rgba(14,43,69,.06);
+  --shadow-lg:0 18px 40px -18px rgba(14,43,69,.32);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --f-body:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'Alexandria','Cairo',system-ui,sans-serif;
+}
