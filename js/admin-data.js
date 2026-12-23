@@ -109,6 +109,7 @@ function supabaseBackend() {
       const { data, error } = await sb.rpc('log_call', { p_customer: id, p_outcome: outcome, p_next: next });
       fail(error); return data;
     },
+    async siteStats(from, to) { const { data, error } = await sb.rpc('site_stats', { p_from: from, p_to: to }); fail(error); return data; },
     // تنبيهات الأجهزة
     async pushKey() { return (await callPush({ action: 'key' })).key; },
     async testPush(endpoint) { return callPush({ action: 'test', endpoint }); },
@@ -274,6 +275,18 @@ async function demoBackend() {
     async countCustomers(f) { return customers.filter(c => custMatch(c, f)).length; },
     async ordersByPhones(phones) { return copy(orders.filter(o => phones.includes(o.phone))); },
     async customersByPhones(phones) { return copy(customers.filter(c => phones.includes(c.phone))); },
+    async siteStats(from, to) {
+      await wait();
+      const start = new Date((from || demoDay(-90)) + 'T00:00:00'), end = new Date(to + 'T00:00:00'), days = Math.round((end - start) / 864e5) + 1;
+      const unit = days === 1 ? 'hour' : days > 63 ? 'month' : 'day', series = [];
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:00:00`;
+      if (unit === 'hour') for (let h = 0; h < 24; h++) { start.setHours(h); series.push({ t: iso(start), n: h < 8 ? 0 : (h * 7) % 6 }); }
+      else for (const d = new Date(start); d <= end; unit === 'day' ? d.setDate(d.getDate() + 1) : d.setMonth(d.getMonth() + 1, 1)) series.push({ t: iso(d), n: unit === 'day' ? 12 + (d.getDate() * 7) % 31 : 400 + d.getMonth() * 9 });
+      const v = series.reduce((t, p) => t + p.n, 0), a = Math.round(v * .4);
+      return { unit, from, to, visitors: v, views: Math.round(v * 1.6), added: a, form: Math.round(v * .2), ordered: Math.round(v * .12), mobile: Math.round(v * .87), series,
+        books: priced.slice(0, 14).map((b, i) => ({ name: b.name, grade_id: b.grade_id, n: Math.max(1, Math.round(a / (i + 2))) })),
+        sizes: [Math.round(a * .3), Math.round(a * .35), Math.round(a * .25), Math.round(a * .1)], sources: { direct: Math.round(v * .5), facebook: Math.round(v * .3), whatsapp: Math.round(v * .2) } };
+    },
     async insertCustomers(rows) { await wait(); rows.filter(r => !customers.some(c => c.phone === r.phone)).forEach(r => customers.push(newCust(copy(r)))); },
     async addCustomer(row) { await wait(); if (customers.some(c => c.phone === row.phone)) throw new DataError('duplicate'); customers.push(newCust(copy(row))); },
     async updateCustomer(id, patch) {

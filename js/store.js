@@ -3,6 +3,7 @@ import { STAGES, GRADES, DEFAULT_SETTINGS } from './config.js';
 import { escapeHtml as esc, formatPrice, formatNumber, normalizePhone, isValidPhone, debounce, store, highlight, foldArabic } from './utils.js';
 import { isDemo, fetchBooks, fetchSettings, placeOrder, errorMessage } from './api.js';
 import { successHTML, bindCopy } from './success-view.js';
+import { track } from './track.js';
 
 const CART_KEY = 'ebda3_cart_v2';
 const CATALOG_KEY = 'ebda3_catalog_v1';
@@ -234,6 +235,7 @@ document.addEventListener('click', e => {
   if (btn.dataset.a === 'add') {
     if (!ordersOpen() || b.price == null) return;
     cart.set(id, 1);
+    track('add', id);
     fly(el);
     showAdded(b);
   } else if (btn.dataset.a === 'inc') cart.set(id, Math.min(q + 1, 50));
@@ -396,6 +398,7 @@ function renderDrawer() {
         : '<div class="ferr">استقبال الطلبات متوقف مؤقتاً. سلتك محفوظة، ارجع بعد شوية.</div>'}`;
     $('#toForm')?.addEventListener('click', () => { view = 'form'; renderDrawer(); $('#fName').focus(); });
   } else if (view === 'form') {
+    track('form');
     title.textContent = 'بياناتك';
     const rows = sortedCart().map(([id, q]) => { const b = byId.get(id);
       return `<li><span>${esc(b.name)} <small>(${esc(GRADE[b.grade_id].short)})</small>${q > 1 ? ' × ' + q : ''}</span><b>${b.price > 0 ? formatNumber(b.price * q) : 'السعر قريباً'}</b></li>`; }).join('');
@@ -460,6 +463,7 @@ async function submitOrder() {
   try {
     const orderNo = await placeOrder(name, phone, items);
     sending = false;
+    track('order');
     showSuccess(orderNo, name);
   } catch (err) {
     sending = false;

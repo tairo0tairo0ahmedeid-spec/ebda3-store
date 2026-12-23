@@ -57,6 +57,9 @@
       <button type="button" data-tab="customers">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
         <span>العملاء</span><b class="dot" id="dueBadge" title="مواعيد مكالمات النهارده" hidden></b></button>
+      <button type="button" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>الزوار</span></button>
       <button type="button" data-tab="books">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>
         <span>الكتب</span></button>
@@ -123,6 +126,13 @@
       </div>
       <div class="olist" id="clist"></div>
       <button type="button" class="btn block more" id="cMore" hidden>تحميل المزيد</button>
+    </section>
+
+    <!-- الزوار -->
+    <section class="tab" id="tab-stats" aria-labelledby="hStats" hidden>
+      <div class="head"><h1 id="hStats">الزوار</h1><div class="actions"><button type="button" class="btn sm" id="vRefresh">تحديث</button></div></div>
+      <div class="filters"><div class="chips" id="vRange" role="group" aria-label="الفترة"></div></div>
+      <div id="vOut"></div>
     </section>
 
     <!-- الكتب -->

@@ -4,6 +4,7 @@ import { escapeHtml as esc, formatNumber, formatPrice, normalizePhone, isValidPh
 import { createBackend, isDemo, DataError } from './admin-data.js';
 import { loadImage, renderCover, toWebp } from './image-tool.js';
 import { successHTML } from './success-view.js';
+import { initStats, loadStats } from './admin-stats.js';
 import { initApp, disablePush, chime } from './admin-app.js';
 import { initCustomers, reloadCustomers, refreshDue } from './admin-customers.js';
 
@@ -106,7 +107,7 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').addEventListener('click', async () => { showLogin(); loaded.clear(); try { await disablePush(); } catch { /* */ } await api.signOut(); location.hash = ''; location.reload(); });
 
 /* ===================== التبويبات ===================== */
-const TABS = ['orders', 'customers', 'books', 'prep', 'settings'];
+const TABS = ['orders', 'customers', 'stats', 'books', 'prep', 'settings'];
 let tab = 'orders';
 function go(t) {
   if (!TABS.includes(t)) t = 'orders';
@@ -117,7 +118,8 @@ function go(t) {
   });
   if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   if (t === 'orders') clearNew();
-  if (!loaded.has(t)) { loaded.add(t); ({ orders: initOrders, customers: () => initCustomers(), books: initBooks, prep: runPrep, settings: renderSettings })[t](); }
+  if (t === 'stats' && loaded.has(t)) loadStats();
+  if (!loaded.has(t)) { loaded.add(t); ({ orders: initOrders, customers: () => initCustomers(), stats: () => initStats({ api, handle, stageVars }), books: initBooks, prep: runPrep, settings: renderSettings })[t](); }
   scrollTo(0, 0);
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
@@ -129,6 +131,8 @@ async function showApp() {
   $('#demoBar').hidden = !isDemo;
   try { settings = await api.getSettings(); } catch (e) { handle(e); }
   $('#closedBar').hidden = settings.orders_open !== 'false';
+  // جهاز الإدارة مايتعدّش مع زوار الموقع
+  if (!isDemo) { try { localStorage.setItem('ebda3_no_track', '1'); } catch { /* */ } }
   startRealtime();
   initApp({ api, toast, handle, isDemo, go, openOrders: () => { go('orders'); reloadOrders(); } });
   refreshDue({ api, toast, busy, handle, confirmBox, ago, fmtDate, stageVars, storeName: () => settings.store_name });

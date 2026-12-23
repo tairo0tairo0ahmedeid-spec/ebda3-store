@@ -184,6 +184,42 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .imp-bad{margin:0 0 12px;font-size:13px}
 .imp-bad summary{cursor:pointer;font-weight:700;color:var(--danger)}
 
+/* ---------- الزوار ---------- */
+#vOut[aria-busy]{opacity:.6}
+#vOut .sk{margin-bottom:10px}
+.v-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.v-grid h2{font-size:17px;margin-bottom:12px}
+.v-grid .hint{margin:10px 0 0}
+.v-wide{grid-column:1/-1}
+.v-wide>.hint{margin:-6px 0 12px}
+.v-bars{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.v-books{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.v-l{display:flex;align-items:baseline;gap:10px;font-size:14px;font-weight:600;margin-bottom:4px}
+.v-l>span:first-child{flex:1;min-width:0}
+.v-l .kid{font-style:normal;font-size:12px;padding:1px 7px}
+.v-n{white-space:nowrap}
+.v-n b{font-size:16px}
+.v-n small{color:var(--ink-2);font-size:13px}
+.v-bars.big .v-n b{font-family:var(--f-head);font-size:22px}
+.v-track{height:8px;border-radius:4px;background:var(--sky-50);overflow:hidden}
+.v-track i{display:block;height:100%;border-radius:4px;background:var(--sky-600)}
+.v-chart{position:relative;padding-top:22px}
+.v-cols{display:flex;height:170px;border-bottom:1px solid var(--line)}
+.v-col{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.v-col i{position:relative;display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--sky-600);font-style:normal}
+.v-col i b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;line-height:20px}
+.v-col:hover{background:var(--sky-50)}
+.v-col:hover i{background:var(--sky-700)}
+.v-x{display:flex;height:24px;padding-top:4px;font-size:12px;color:var(--ink-2)}
+.v-x span{flex:1;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.v-tip{position:absolute;top:-34px;z-index:2;padding:6px 12px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;pointer-events:none;white-space:nowrap}
+.v-tip b{display:block}
+.v-grid details{margin-top:10px;font-size:14px}
+.v-grid summary{cursor:pointer;color:var(--ink-2);font-weight:700;font-size:13px;min-height:28px}
+.v-books+details .v-books{margin-top:8px}
+.v-t{width:100%;border-collapse:collapse}
+.v-t th,.v-t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}
+
 /* ---------- الكتب ---------- */
 .gpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .gpick .stg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px;border-radius:12px;background:var(--s)}
@@ -303,8 +339,9 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
   body{padding-bottom:72px}
   .top{padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
   .tabs{position:fixed;inset-inline:0;bottom:0;z-index:40;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surface);
-    border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
-  .tabs button{flex-direction:column;gap:0;min-height:52px;padding:4px;font-size:12px}
+    border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+  .tabs button{flex-direction:column;gap:0;min-height:52px;padding:4px 0;font-size:11.5px}
+  .v-grid,.v-books{grid-template-columns:minmax(0,1fr)}
   .tabs .dot{position:absolute;top:2px;inset-inline-end:calc(50% - 24px)}
   #logout{margin-inline-start:auto}
   main{padding:14px 12px 30px}
