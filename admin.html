@@ -51,6 +51,9 @@
       <button type="button" data-tab="orders" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
         <span>الطلبات</span><b class="dot" id="newBadge" hidden></b></button>
+      <button type="button" data-tab="customers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
+        <span>العملاء</span><b class="dot" id="dueBadge" title="مواعيد مكالمات النهارده" hidden></b></button>
       <button type="button" data-tab="books">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>
         <span>الكتب</span></button>
@@ -92,6 +95,29 @@
       </div>
       <div class="olist" id="olist" aria-live="polite"></div>
       <button type="button" class="btn block more" id="oMore" hidden>تحميل المزيد</button>
+    </section>
+
+    <!-- العملاء -->
+    <section class="tab" id="tab-customers" aria-labelledby="hCust" hidden>
+      <div class="head">
+        <h1 id="hCust">العملاء</h1>
+        <div class="actions">
+          <button type="button" class="btn sm" id="cImport">استيراد من Excel</button>
+          <button type="button" class="btn primary sm" id="cAdd">+ إضافة عميل</button>
+        </div>
+      </div>
+      <div class="seg" id="cKind" role="group" aria-label="نوع العملاء"></div>
+      <div class="filters">
+        <div class="chips" id="cChips" role="group" aria-label="فلترة بنتيجة المكالمة"></div>
+        <div class="frow">
+          <label class="search"><span class="sr">بحث في العملاء</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="cq" type="search" placeholder="اسم، رقم تليفون، أو كلمة في الملاحظات" autocomplete="off"></label>
+          <label class="gsel"><span class="sr">صف الابن</span><select id="cGrade"></select></label>
+        </div>
+      </div>
+      <div class="olist" id="clist"></div>
+      <button type="button" class="btn block more" id="cMore" hidden>تحميل المزيد</button>
     </section>
 
     <!-- الكتب -->
@@ -192,6 +218,48 @@
       <button type="button" class="btn" data-close>إلغاء</button>
       <button type="submit" class="btn primary" id="bSave">حفظ</button>
     </footer>
+  </form>
+</dialog>
+
+<!-- عميل: إضافة / تعديل -->
+<dialog class="dlg" id="custDlg" aria-labelledby="custTitle">
+  <form method="dialog" id="custForm" novalidate>
+    <header><h2 id="custTitle"></h2><button type="button" class="icon-btn" data-close aria-label="إغلاق">✕</button></header>
+    <div class="dbody">
+      <div class="two">
+        <div class="field"><label for="cuName">الاسم</label><input id="cuName" maxlength="120" placeholder="مثال: أم يوسف" autocomplete="off"></div>
+        <div class="field"><label for="cuPhone">التليفون</label><input id="cuPhone" type="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx" autocomplete="off"></div>
+      </div>
+      <fieldset class="kids"><legend>الأبناء</legend>
+        <div id="cuKids"></div>
+        <button type="button" class="btn sm" id="cuAddKid">+ إضافة ابن</button>
+      </fieldset>
+      <div class="field"><label for="cuNotes">ملاحظات</label><textarea id="cuNotes" maxlength="4000"></textarea></div>
+      <div class="ferr" id="cuErr" role="alert"></div>
+    </div>
+    <footer><button type="button" class="link danger" id="cuDelete" hidden>حذف</button><span class="sp"></span>
+      <button type="button" class="btn" data-close>إلغاء</button><button type="submit" class="btn primary" id="cuSave">حفظ</button></footer>
+  </form>
+</dialog>
+
+<!-- استيراد العملاء -->
+<dialog class="dlg wide" id="impDlg" aria-labelledby="impTitle">
+  <form method="dialog" id="impForm" novalidate>
+    <header><h2 id="impTitle">استيراد العملاء من Excel</h2><button type="button" class="icon-btn" data-close aria-label="إغلاق">✕</button></header>
+    <div class="dbody">
+      <div id="impStep1">
+        <label class="drop" id="impDrop"><input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.csv,.ods" class="sr">
+          <b>اختار ملف الإكسل</b><span>أو اسحبه هنا. أي ترتيب للأعمدة ينفع.</span></label>
+        <p class="muted sm">معندكش ملف جاهز؟ <button type="button" class="link" id="impTpl">نزّل نموذج فاضي</button></p>
+        <div class="field"><label for="impText">أو الصق الأرقام هنا (سطر لكل عميل)</label>
+          <textarea id="impText" rows="4" placeholder="01000000000، أم يوسف، ثالث ابتدائي"></textarea></div>
+        <button type="button" class="btn" id="impParse">راجع الأرقام</button>
+      </div>
+      <div id="impStep2" hidden></div>
+      <div class="ferr" id="impErr" role="alert"></div>
+    </div>
+    <footer><button type="button" class="link" id="impBack" hidden>ملف تاني</button><span class="sp"></span>
+      <button type="button" class="btn" data-close>إلغاء</button><button type="submit" class="btn primary" id="impGo" hidden></button></footer>
   </form>
 </dialog>
 

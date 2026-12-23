@@ -9,6 +9,7 @@ const localDemo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new UR
 export const isDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY || localDemo;
 export const BUCKET = 'book-images';
 const ORDER_FIELDS = 'id,order_no,customer_name,phone,status,total,admin_note,created_at,order_items(book_id,book_name,grade_id,unit_price,qty)';
+const CUST_FIELDS = 'id,name,phone,kind,outcome,next_call,children,notes,converted_at,converted_by,created_at,customer_calls(id,outcome,created_at)';
 const BOOK_FIELDS = 'id,grade_id,name,price,image_url,description,kind,theme,is_offer,is_active,sort_order';
 
 export class DataError extends Error {
@@ -52,7 +53,59 @@ function supabaseBackend() {
     return x;
   }
 
+  // فلتر العملاء: kind + (outcome أو due) + الصف + البحث
+  function custQuery({ kind, status, grade, q, today }, select = CUST_FIELDS, opts) {
+    let x = sb.from('customers').select(select, opts).eq('kind', kind);
+    if (status === 'due') x = x.lte('next_call', today);
+    else if (status && status !== 'all') x = x.eq('outcome', status);
+    if (grade) x = x.contains('children', JSON.stringify([{ grade_id: grade }]));
+    const s = cleanQ(q);
+    if (s) x = x.or(`name.ilike.*${s}*,phone.ilike.*${s}*,notes.ilike.*${s}*`);
+    return x;
+  }
+
   return {
+    async listCustomers(f, offset = 0, limit = 50) {
+      let x = custQuery(f);
+      x = f.kind === 'customer' ? x.order('converted_at', { ascending: false }) : x.order('next_call', { ascending: true, nullsFirst: false });
+      const { data, error } = await x.order('created_at', { ascending: false }).order('id').range(offset, offset + limit - 1);
+      fail(error); return data;
+    },
+    async countCustomers(f) {
+      const { count, error } = await custQuery(f, 'id', { count: 'exact', head: true });
+      fail(error); return count || 0;
+    },
+    async ordersByPhones(phones) {
+      if (!phones.length) return [];
+      const { data, error } = await sb.from('orders').select('order_no,phone,status,total,created_at').in('phone', phones).order('created_at', { ascending: false });
+      fail(error); return data;
+    },
+    async customersByPhones(phones) {
+      const out = [];
+      for (let i = 0; i < phones.length; i += 200) {
+        const { data, error } = await sb.from('customers').select(CUST_FIELDS).in('phone', phones.slice(i, i + 200));
+        fail(error); out.push(...data);
+      }
+      return out;
+    },
+    async insertCustomers(rows) {
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error } = await sb.from('customers').upsert(rows.slice(i, i + 500), { onConflict: 'phone', ignoreDuplicates: true });
+        fail(error);
+      }
+    },
+    async addCustomer(row) { const { error } = await sb.from('customers').insert(row); fail(error); },
+    async updateCustomer(id, patch) {
+      const { data, error } = await sb.from('customers').update(patch).eq('id', id).select(CUST_FIELDS).single();
+      fail(error); return data;
+    },
+    async deleteCustomer(id) { const { error } = await sb.from('customers').delete().eq('id', id); fail(error); },
+    async logCall(id, outcome, next) {
+      const { data, error } = await sb.rpc('log_call', { p_customer: id, p_outcome: outcome, p_next: next });
+      fail(error); return data;
+    },
+    async deleteCall(callId) { const { error } = await sb.from('customer_calls').delete().eq('id', callId); fail(error); },
+
     async session() { const { data } = await sb.auth.getSession(); return data.session; },
     onAuthChange(cb) { sb.auth.onAuthStateChange((_e, s) => cb(s)); },
     async signIn(password) {
@@ -175,7 +228,57 @@ async function demoBackend() {
   };
   const copy = x => JSON.parse(JSON.stringify(x));
 
+  // عملاء وهميين
+  const customers = [];
+  const newCust = r => ({ id: crypto.randomUUID(), name: '', kind: 'lead', outcome: 'new', next_call: null, children: [], notes: '', converted_at: null, converted_by: null, created_at: new Date().toISOString(), customer_calls: [], ...r });
+  const demoDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const call = (outcome, days) => ({ id: crypto.randomUUID(), outcome, created_at: new Date(Date.now() - days * 864e5).toISOString() });
+  customers.push(
+    newCust({ name: 'أم يوسف', phone: '01000000001', children: [{ name: 'يوسف', grade_id: 'grade3' }, { name: 'مريم', grade_id: 'grade7' }] }),
+    newCust({ name: 'أبو علي', phone: '01000000002', outcome: 'think', next_call: demoDay(0), children: [{ name: 'علي', grade_id: 'grade5' }], notes: 'هيشوف الأسعار مع زوجته', customer_calls: [call('noans', 4), call('think', 3)] }),
+    newCust({ name: 'هدى سمير', phone: '01000000003', outcome: 'price', children: [{ name: '', grade_id: 'kg2' }], customer_calls: [call('price', 1)] }),
+    newCust({ name: '', phone: '01000000004', outcome: 'noans', next_call: demoDay(1), customer_calls: [call('noans', 0)] }),
+  );
+  const custMatch = (c, { kind, status, grade, q, today }) => c.kind === kind
+    && (!status || status === 'all' || (status === 'due' ? !!c.next_call && c.next_call <= today : c.outcome === status))
+    && (!grade || c.children.some(k => k.grade_id === grade))
+    && (!cleanQ(q) || [c.name, c.phone, c.notes].some(v => v.includes(cleanQ(q))));
+  // نفس شغل الـ trigger في supabase/customers.sql
+  function syncCustomer(o, old) {
+    let c = customers.find(x => x.phone === o.phone);
+    if (o.status === 'delivered') {
+      if (!c) customers.push(c = newCust({ phone: o.phone }));
+      Object.assign(c, { kind: 'customer', next_call: null, name: c.name || o.customer_name, converted_at: c.converted_at || new Date().toISOString(), converted_by: c.converted_by || 'order' });
+    } else if (old === 'delivered' && c && c.converted_by === 'order' && !orders.some(x => x.phone === o.phone && x.status === 'delivered')) {
+      Object.assign(c, { kind: 'lead', converted_at: null, converted_by: null });
+    }
+  }
+  orders.filter(o => o.status === 'delivered').forEach(o => syncCustomer(o));
+
   return {
+    async listCustomers(f, offset = 0, limit = 50) {
+      await wait();
+      const key = c => (f.kind === 'customer' ? '' : c.next_call || '9999');
+      return copy(customers.filter(c => custMatch(c, f)).sort((a, b) => key(a).localeCompare(key(b)) || b.created_at.localeCompare(a.created_at)).slice(offset, offset + limit));
+    },
+    async countCustomers(f) { return customers.filter(c => custMatch(c, f)).length; },
+    async ordersByPhones(phones) { return copy(orders.filter(o => phones.includes(o.phone))); },
+    async customersByPhones(phones) { return copy(customers.filter(c => phones.includes(c.phone))); },
+    async insertCustomers(rows) { await wait(); rows.filter(r => !customers.some(c => c.phone === r.phone)).forEach(r => customers.push(newCust(copy(r)))); },
+    async addCustomer(row) { await wait(); if (customers.some(c => c.phone === row.phone)) throw new DataError('duplicate'); customers.push(newCust(copy(row))); },
+    async updateCustomer(id, patch) {
+      await wait(100);
+      if (patch.phone && customers.some(c => c.id !== id && c.phone === patch.phone)) throw new DataError('duplicate');
+      return copy(Object.assign(customers.find(c => c.id === id), copy(patch)));
+    },
+    async deleteCustomer(id) { await wait(); customers.splice(customers.findIndex(c => c.id === id), 1); },
+    async logCall(id, outcome, next) {
+      await wait(100);
+      const c = customers.find(x => x.id === id), k = call(outcome, 0);
+      c.customer_calls.push(k); Object.assign(c, { outcome, next_call: next }); return k.id;
+    },
+    async deleteCall(callId) { customers.forEach(c => { c.customer_calls = c.customer_calls.filter(k => k.id !== callId); }); },
+
     async session() { return logged ? { demo: true } : null; },
     onAuthChange() {},
     async signIn(password) { await wait(400); if (!password) throw new DataError('bad_login'); logged = true; },
@@ -204,7 +307,7 @@ async function demoBackend() {
     },
     async getOrder(id) { return copy(orders.find(o => o.id === id)); },
     async countOrders(f) { return orders.filter(o => match(o, f)).length; },
-    async updateOrder(id, patch) { await wait(150); Object.assign(orders.find(o => o.id === id), patch); },
+    async updateOrder(id, patch) { await wait(150); const o = orders.find(x => x.id === id), old = o.status; Object.assign(o, patch); if (o.status !== old) syncCustomer(o, old); },
     async deleteOrder(id) { await wait(); orders.splice(orders.findIndex(o => o.id === id), 1); },
     onNewOrder(cb) { listener = cb; return () => { listener = null; }; },
     // زرار "جرّب تنبيه طلب جديد" في الوضع التجريبي

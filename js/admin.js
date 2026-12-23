@@ -4,6 +4,7 @@ import { escapeHtml as esc, formatNumber, formatPrice, normalizePhone, isValidPh
 import { createBackend, isDemo, DataError } from './admin-data.js';
 import { loadImage, renderCover, toWebp } from './image-tool.js';
 import { successHTML } from './success-view.js';
+import { initCustomers, reloadCustomers, refreshDue } from './admin-customers.js';
 
 const $ = s => document.querySelector(s);
 const GRADE = Object.fromEntries(GRADES.map((g, i) => [g.id, { ...g, order: i }]));
@@ -123,7 +124,7 @@ $('#loginForm').addEventListener('submit', async e => {
 $('#logout').addEventListener('click', async () => { showLogin(); loaded.clear(); await api.signOut(); location.hash = ''; location.reload(); });
 
 /* ===================== التبويبات ===================== */
-const TABS = ['orders', 'books', 'prep', 'settings'];
+const TABS = ['orders', 'customers', 'books', 'prep', 'settings'];
 let tab = 'orders';
 function go(t) {
   if (!TABS.includes(t)) t = 'orders';
@@ -134,7 +135,7 @@ function go(t) {
   });
   if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   if (t === 'orders') clearNew();
-  if (!loaded.has(t)) { loaded.add(t); ({ orders: initOrders, books: initBooks, prep: runPrep, settings: renderSettings })[t](); }
+  if (!loaded.has(t)) { loaded.add(t); ({ orders: initOrders, customers: () => initCustomers(), books: initBooks, prep: runPrep, settings: renderSettings })[t](); }
   scrollTo(0, 0);
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
@@ -147,6 +148,7 @@ async function showApp() {
   try { settings = await api.getSettings(); } catch (e) { handle(e); }
   $('#closedBar').hidden = settings.orders_open !== 'false';
   startRealtime();
+  refreshDue({ api, toast, busy, handle, confirmBox, ago, fmtDate, stageVars, storeName: () => settings.store_name });
   go(location.hash.slice(1) || 'orders');
 }
 
@@ -231,9 +233,10 @@ $('#olist').addEventListener('change', async e => {
     setTimeout(() => { saved.textContent = ''; }, 2000);
     if (f === 'status') {
       card.dataset.status = patch.status;
+      if (loaded.has('customers')) reloadCustomers();   // التسليم بيحوّل صاحب الرقم لعميل
       renderChips();
       if (of.status !== 'all' && of.status !== patch.status) {
-        toast(`الطلب اتنقل لـ "${STATUS[patch.status]}"`, { action: 'تراجع', onAction: async () => { await api.updateOrder(id, { status: of.status }); reloadOrders(); } });
+        toast(`الطلب اتنقل لـ "${STATUS[patch.status]}"`, { action: 'تراجع', onAction: async () => { await api.updateOrder(id, { status: of.status }); reloadOrders(); if (loaded.has('customers')) reloadCustomers(); } });
         card.style.transition = 'opacity .3s'; card.style.opacity = '0';
         setTimeout(() => { card.remove(); oOffset--; }, 300);
       }
