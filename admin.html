@@ -58,8 +58,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg>
         <span>العملاء</span><b class="dot" id="dueBadge" title="مواعيد مكالمات النهارده" hidden></b></button>
       <button type="button" data-tab="stats">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>الزوار</span></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg>
+        <span>التقارير</span></button>
       <button type="button" data-tab="books">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>
         <span>الكتب</span></button>
@@ -91,6 +91,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>تصدير Excel</button>
         </div>
       </div>
+      <div class="m-tiles" id="moneyBox"></div>
+      <div class="price-bar" id="priceBar" hidden><span id="priceBarTxt"></span><button type="button" class="btn sm" id="priceOpen">افتح القايمة</button></div>
       <div class="filters">
         <div class="chips" id="statusChips" role="group" aria-label="فلترة بالحالة"></div>
         <div class="frow">
@@ -130,7 +132,7 @@
 
     <!-- الزوار -->
     <section class="tab" id="tab-stats" aria-labelledby="hStats" hidden>
-      <div class="head"><h1 id="hStats">الزوار</h1><div class="actions"><button type="button" class="btn sm" id="vRefresh">تحديث</button></div></div>
+      <div class="head"><h1 id="hStats">التقارير</h1><div class="actions"><button type="button" class="btn sm" id="vRefresh">تحديث</button></div></div>
       <div class="filters"><div class="chips" id="vRange" role="group" aria-label="الفترة"></div></div>
       <div id="vOut"></div>
     </section>
@@ -183,10 +185,23 @@
         <div class="app-row"><div><b>تنبيه بكل طلب جديد</b><p class="hint" id="pushHint"></p>
             <button type="button" class="link" id="pushTest" hidden>ابعت تنبيه تجريبي</button></div>
           <label class="sw"><input type="checkbox" id="pushSw" aria-label="تنبيه بكل طلب جديد على الجهاز ده"><span></span></label></div>
+        <div id="digests">
+          <div class="app-row"><div><b>ملخص يومي</b><p class="hint">كل يوم الساعة 9 بالليل: الطلبات والفلوس والزوار، ومين تكلمه بكرة.</p><button type="button" class="link" data-send="daily">ابعته دلوقتي</button></div>
+            <label class="sw"><input type="checkbox" data-digest="digest_daily" aria-label="ملخص يومي"><span></span></label></div>
+          <div class="app-row"><div><b>ملخص أسبوعي</b><p class="hint">كل جمعة الساعة 9 بالليل، ومعاه مقارنة بالأسبوع اللي قبله.</p><button type="button" class="link" data-send="weekly">ابعته دلوقتي</button></div>
+            <label class="sw"><input type="checkbox" data-digest="digest_weekly" aria-label="ملخص أسبوعي"><span></span></label></div>
+          <div class="app-row"><div><b>ملخص شهري</b><p class="hint">يوم 1 الساعة 10 الصبح عن الشهر اللي خلص كله.</p><button type="button" class="link" data-send="monthly">ابعته دلوقتي</button></div>
+            <label class="sw"><input type="checkbox" data-digest="digest_monthly" aria-label="ملخص شهري"><span></span></label></div>
+        </div>
         <div class="app-row"><div><b>اللوحة كتطبيق</b><p class="hint" id="appState"></p></div>
           <button type="button" class="btn sm primary" id="appInstall" hidden>نزّل التطبيق</button></div>
         <div class="app-row"><div><b>صوت الطلب الجديد</b><p class="hint">بيشتغل واللوحة مفتوحة. وهي مقفولة، الجهاز بيستخدم صوت التنبيهات بتاعه.</p></div>
           <button type="button" class="btn sm" id="soundTest">اسمع الصوت</button></div>
+      </div>
+      <div class="setform card"><h2>نسخة احتياطية</h2>
+        <p class="hint">كل الطلبات والمدفوعات والعملاء والكتب والإعدادات في ملف إكسيل واحد. فيه أسماء وأرقام الزباين، فاحفظه في مكان خاص بيك.</p>
+        <button type="button" class="btn" id="bkBtn">نزّل نسخة احتياطية</button>
+        <p class="hint" id="bkInfo"></p>
       </div>
       <form id="setForm" class="setform" novalidate></form>
       <form id="pwForm" class="setform card" novalidate>
@@ -285,6 +300,18 @@
     </div>
     <footer><button type="button" class="link" id="impBack" hidden>ملف تاني</button><span class="sp"></span>
       <button type="button" class="btn" data-close>إلغاء</button><button type="submit" class="btn primary" id="impGo" hidden></button></footer>
+  </form>
+</dialog>
+
+<!-- الأسعار نزلت -->
+<dialog class="dlg wide" id="priceDlg" aria-labelledby="priceTitle">
+  <form method="dialog">
+    <header><h2 id="priceTitle">أسعار الطلبات القديمة</h2><button type="button" class="icon-btn" data-close aria-label="إغلاق">✕</button></header>
+    <div class="dbody">
+      <p class="muted sm">الزرار بيثبّت السعر على الطلب ويفتح واتساب برسالة جاهزة، وانت اللي بتدوس إرسال. نص الرسالة من الإعدادات.</p>
+      <div class="chips" id="priceTabs" role="group" aria-label="حالة الإرسال"></div>
+      <div id="priceList"></div>
+    </div>
   </form>
 </dialog>
 

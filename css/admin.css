@@ -139,6 +139,35 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 @keyframes sh{to{background-position:-200% 0}}
 .more{margin-top:12px}
 
+/* ---------- الفلوس والأسعار ---------- */
+.m-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.m-tile{display:grid;align-content:start;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:13px;color:var(--ink-2)}
+.m-tile b{font-family:var(--f-head);font-size:19px;color:var(--ink)}
+.m-tile.bad{background:var(--danger-soft)}
+.price-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;margin-bottom:12px;border-radius:var(--r);background:var(--gold-soft);color:var(--gold-ink);font-weight:700}
+.price-bar .btn{color:var(--ink)} .price-bar .btn.primary{color:#fff}
+.o-money{display:grid;gap:8px;font-size:14px}
+.m-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.m-due{color:var(--danger)} .m-ok{color:#137A43}
+.m-pays{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.m-pays li{display:inline-flex;align-items:center;padding-inline-start:12px;border-radius:99px;background:var(--paper);font-size:13px}
+.m-pays button{width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--ink-2);cursor:pointer}
+.m-pays button:hover{color:var(--danger)}
+.m-form{display:flex;gap:8px}
+.m-form label{flex:1;min-width:0}
+.m-form .btn{min-height:44px}
+#priceTabs{margin:10px 0}
+.p-row{padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r)}
+.p-h{display:flex;justify-content:space-between;gap:10px}
+.p-h .tot{font-family:var(--f-head);font-weight:700;white-space:nowrap}
+.p-row ul{list-style:none;margin:6px 0;padding:0;font-size:14px}
+.p-row li{display:flex;justify-content:space-between;gap:10px}
+.p-row small{color:var(--ink-2)}
+.p-f{display:flex;align-items:center;gap:10px}
+.v-h{font-size:20px;margin:20px 0 10px}
+.v-top{margin-bottom:12px}
+.v-top h2{font-size:17px;margin-bottom:12px}
+
 /* ---------- العملاء ---------- */
 .seg{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--paper-2);max-width:420px}
 .seg button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:700;color:var(--ink-2);cursor:pointer}

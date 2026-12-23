@@ -1,5 +1,6 @@
 // تنبيه الطلبات الجديدة (Supabase Edge Function)
 // - action: "order"  ← من قاعدة البيانات بس (رأس x-hook السري)
+// - action: "notify" ← ملخص اليوم/الأسبوع/الشهر، من قاعدة البيانات بس (نفس الرأس السري)
 // - action: "key" / "test" ← من لوحة الإدارة بس (مستخدم داخل)
 // مفاتيح VAPID بتتولّد أول مرة وبتتحفظ في push_config.
 // Verify JWT لازم يكون مقفول للدالة دي لأنها بتتحقق بنفسها.
@@ -52,9 +53,10 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
 
-    if (body.action === 'order') {
+    if (body.action === 'order' || body.action === 'notify') {
       const hook = await config('hook');
       if (!hook || req.headers.get('x-hook') !== hook) return reply({ error: 'forbidden' }, 403);
+      if (body.action === 'notify') return reply(await send({ title: String(body.title), body: String(body.body), tag: String(body.tag), tab: String(body.tab) }));
       const { data: o, error } = await db.from('orders').select('order_no,customer_name,total,order_items(qty)').eq('id', body.id).single();
       if (error) throw error;
       const n = o.order_items.reduce((t: number, i: { qty: number }) => t + i.qty, 0);

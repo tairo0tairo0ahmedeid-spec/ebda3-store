@@ -111,14 +111,30 @@ export async function initApp(c) {
     $('#pushTest').addEventListener('click', async () => {
       try { const s = await current(); const r = s && await ctx.api.testPush(s.endpoint); if (r?.sent) ctx.toast('اتبعت ✓ هيوصلك خلال ثواني'); else { await subscribe(); ctx.toast('الجهاز اتسجل من جديد. جرّب تاني.'); } } catch (x) { failed(x); }
     });
+    $('#digests').addEventListener('change', async e => {
+      const el = e.target, key = el.dataset.digest;
+      el.disabled = true;
+      try { await ctx.api.saveSettings({ [key]: String(el.checked) }); ctx.settings()[key] = String(el.checked); ctx.toast(el.checked ? 'الملخص اتفعّل ✓' : 'الملخص اتقفل'); }
+      catch (x) { el.checked = !el.checked; ctx.handle(x); }
+      el.disabled = false;
+    });
+    $('#digests').addEventListener('click', async e => {
+      const b = e.target.closest('[data-send]'); if (!b) return;
+      if (ctx.isDemo) return ctx.toast('الملخص بيتبعت من اللوحة الحقيقية بس، مش في الوضع التجريبي.');
+      if (!$('#pushSw').checked) return ctx.toast('فعّل التنبيهات على الجهاز ده الأول.');
+      b.disabled = true;
+      try { await ctx.api.sendDigest(b.dataset.send); ctx.toast('اتبعت ✓ هيوصلك خلال ثواني'); } catch (x) { ctx.handle(x); }
+      setTimeout(() => { b.disabled = false; }, 4000);
+    });
     $('#soundTest').addEventListener('click', chime);
     $('#appBarOn').addEventListener('click', async () => { await enable(); paint(); });
     $('#appBarHide').addEventListener('click', () => { flag.set(HIDE, true); paint(); });
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'open-orders') ctx.openOrders(); });
+      navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'open') ctx.open(e.data.tab); else if (e.data?.type === 'open-orders') ctx.open('orders'); });
       try { reg = await navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }); } catch (e) { console.error(e); }
     }
   }
+  document.querySelectorAll('[data-digest]').forEach(el => { el.checked = ctx.settings()[el.dataset.digest] !== 'false'; });
   paint();
   // تجديد تسجيل الجهاز (المتصفح ممكن يغيّر عنوانه)
   if (!ctx.isDemo && canPush && Notification.permission === 'granted' && flag.get(ON)) subscribe().catch(e => console.error(e));

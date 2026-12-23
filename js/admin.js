@@ -4,7 +4,9 @@ import { escapeHtml as esc, formatNumber, formatPrice, normalizePhone, isValidPh
 import { createBackend, isDemo, DataError } from './admin-data.js';
 import { loadImage, renderCover, toWebp } from './image-tool.js';
 import { successHTML } from './success-view.js';
-import { initStats, loadStats } from './admin-stats.js';
+import { initStats, loadStats, setRange } from './admin-stats.js';
+import { initMoney, loadMoney, moneyHTML } from './admin-money.js';
+import { downloadBackup } from './admin-backup.js';
 import { initApp, disablePush, chime } from './admin-app.js';
 import { initCustomers, reloadCustomers, refreshDue } from './admin-customers.js';
 
@@ -110,6 +112,10 @@ $('#logout').addEventListener('click', async () => { showLogin(); loaded.clear()
 const TABS = ['orders', 'customers', 'stats', 'books', 'prep', 'settings'];
 let tab = 'orders';
 function go(t) {
+  // #stats:week = التقارير على فترة معينة (من تنبيه الملخص)
+  const [name, sub] = String(t).split(':');
+  t = name;
+  if (t === 'stats' && sub) setRange(sub);
   if (!TABS.includes(t)) t = 'orders';
   tab = t;
   TABS.forEach(x => { $('#tab-' + x).hidden = x !== t; });
@@ -134,7 +140,7 @@ async function showApp() {
   // جهاز الإدارة مايتعدّش مع زوار الموقع
   if (!isDemo) { try { localStorage.setItem('ebda3_no_track', '1'); } catch { /* */ } }
   startRealtime();
-  initApp({ api, toast, handle, isDemo, go, openOrders: () => { go('orders'); reloadOrders(); } });
+  initApp({ api, toast, handle, isDemo, go, settings: () => settings, open: t => { go(t); if (tab === 'orders') reloadOrders(); } });
   refreshDue({ api, toast, busy, handle, confirmBox, ago, fmtDate, stageVars, storeName: () => settings.store_name });
   go(location.hash.slice(1) || 'orders');
 }
@@ -155,18 +161,24 @@ function initOrders() {
   });
   $('#oMore').addEventListener('click', () => loadOrders(false));
   $('#csvBtn').addEventListener('click', exportCsv);
+  initMoney({ api, toast, busy, handle, confirmBox, settings: () => settings, refreshOrder, reload: reloadOrders });
   reloadOrders();
 }
 async function renderChips() {
-  const keys = ['all', ...Object.keys(STATUS)];
+  const keys = ['all', ...Object.keys(STATUS), 'due'];
   const paint = counts => {
     $('#statusChips').innerHTML = keys.map((k, i) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${of.status === k}">
-      ${k === 'all' ? 'الكل' : STATUS[k]}${counts ? `<span class="n">${formatNumber(counts[i])}</span>` : ''}</button>`).join('');
+      ${k === 'all' ? 'الكل' : k === 'due' ? 'عليه فلوس' : STATUS[k]}${counts ? `<span class="n">${formatNumber(counts[i])}</span>` : ''}</button>`).join('');
   };
   paint(null);
   try { paint(await Promise.all(keys.map(k => api.countOrders(filterArgs(k))))); } catch { /* العدد مش ضروري */ }
 }
-function reloadOrders() { renderChips(); loadOrders(true); }
+function reloadOrders() { renderChips(); loadOrders(true); loadMoney(); }
+async function refreshOrder(id) {
+  const o = await api.getOrder(id), card = document.querySelector(`.order[data-id="${CSS.escape(id)}"]`);
+  if (o && card) card.outerHTML = orderHTML(o);
+  renderChips();
+}
 async function loadOrders(reset) {
   if (oBusy) return;
   oBusy = true;
@@ -195,10 +207,11 @@ function orderHTML(o, fresh) {
       <div class="o-who"><b>${esc(o.customer_name)}</b>
         <div class="ph"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>
           <a class="wa-l" href="${esc(waLink(o))}" target="_blank" rel="noopener">${SVG.wa}واتساب</a></div></div>
-      <div class="o-meta"><span class="tot">${formatPrice(o.total)}</span><time datetime="${esc(o.created_at)}" title="${esc(fmtDate(o.created_at))}">${esc(ago(o.created_at))}</time></div>
+      <div class="o-meta"><span class="tot">${o.total ? formatPrice(o.total) : 'السعر قريباً'}</span><time datetime="${esc(o.created_at)}" title="${esc(fmtDate(o.created_at))}">${esc(ago(o.created_at))}</time></div>
     </div>
     <ul class="o-items">${items.map(i => `<li><span class="g" style="${stageVars(i.grade_id)}">${esc((GRADE[i.grade_id] || {}).short || i.grade_id)}</span>
       <span>${esc(i.book_name)}</span><span class="q">× ${esc(i.qty)} · ${formatNumber(i.unit_price * i.qty)}</span></li>`).join('')}</ul>
+    ${moneyHTML(o)}
     <div class="o-bottom">
       <label class="sr" for="st-${esc(o.id)}">حالة الطلب</label>
       <select id="st-${esc(o.id)}" data-f="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${v}</option>`).join('')}</select>
@@ -221,8 +234,9 @@ $('#olist').addEventListener('change', async e => {
     if (f === 'status') {
       card.dataset.status = patch.status;
       if (loaded.has('customers')) reloadCustomers();   // التسليم بيحوّل صاحب الرقم لعميل
-      renderChips();
-      if (of.status !== 'all' && of.status !== patch.status) {
+      renderChips(); loadMoney();
+      if (['all', 'due'].includes(of.status)) await refreshOrder(id);
+      else if (of.status !== patch.status) {
         toast(`الطلب اتنقل لـ "${STATUS[patch.status]}"`, { action: 'تراجع', onAction: async () => { await api.updateOrder(id, { status: of.status }); reloadOrders(); if (loaded.has('customers')) reloadCustomers(); } });
         card.style.transition = 'opacity .3s'; card.style.opacity = '0';
         setTimeout(() => { card.remove(); oOffset--; }, 300);
@@ -250,7 +264,7 @@ function startRealtime() {
       $('#olist').insertAdjacentHTML('afterbegin', orderHTML(o, true));
       oOffset++;
     }
-    if (loaded.has('orders')) renderChips();
+    if (loaded.has('orders')) { renderChips(); loadMoney(); }
   });
 }
 function clearNew() { newCount = 0; $('#newBadge').hidden = true; document.title = baseTitle; }
@@ -277,14 +291,14 @@ async function exportCsv() {
     if (!all.length) return toast('مفيش طلبات للتصدير بالفلتر ده.');
     // أي خانة تبدأ بـ = + - @ بتتقري كمعادلة في Excel، فبنحط قبلها '
     const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ['رقم الطلب', 'التاريخ', 'الاسم', 'الهاتف', 'الحالة', 'الإجمالي', 'عدد الكتب', 'الكتب', 'ملاحظة'];
+    const head = ['رقم الطلب', 'التاريخ', 'الاسم', 'الهاتف', 'الحالة', 'الإجمالي', 'المدفوع', 'الفاضل', 'عدد الكتب', 'الكتب', 'ملاحظة'];
     const lines = all.map(o => {
       const items = (o.order_items || []).map(i => `${(GRADE[i.grade_id] || {}).short || i.grade_id} ${i.book_name} ×${i.qty}`).join(' | ');
       const n = (o.order_items || []).reduce((s, i) => s + i.qty, 0);
       const d = new Date(o.created_at);
       const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       // التليفون: ="010..." عشان Excel مايشيلش الصفر اللي في الأول (الرقم أرقام بس)
-      return [cell(o.order_no), cell(date), cell(o.customer_name), `="${String(o.phone).replace(/\D/g, '')}"`, cell(STATUS[o.status] || o.status), cell(o.total), cell(n), cell(items), cell(o.admin_note || '')].join(',');
+      return [cell(o.order_no), cell(date), cell(o.customer_name), `="${String(o.phone).replace(/\D/g, '')}"`, cell(STATUS[o.status] || o.status), cell(o.total), cell(o.paid || 0), cell(o.total - (o.paid || 0)), cell(n), cell(items), cell(o.admin_note || '')].join(',');
     });
     const blob = new Blob(['\uFEFF' + [head.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -654,6 +668,12 @@ function renderSettings() {
         </div>
       </div>
     </div>
+    <div class="card" id="priceCard"><h2>رسالة "الأسعار نزلت"</h2>
+      <p class="hint">بتتبعت على واتساب من قسم الطلبات للي حجزوا قبل الأسعار. دوس على أي متغير عشان يتحط مكان المؤشر:</p>
+      <div class="vars">${[...TPL_VARS, ['{الكتب}', 'الكتب وأسعارها'], ['{بيانات_التحويل}', 'رقم إنستاباي والاسم']].map(([v, d]) => `<button type="button" class="chip" data-var="${esc(v)}">${esc(v)} <small>${esc(d)}</small></button>`).join('')}</div>
+      <div class="field"><label for="s-price_msg">الرسالة</label><textarea id="s-price_msg" name="price_msg" maxlength="900" rows="9">${esc(s.price_msg)}</textarea></div>
+      <button type="button" class="link" id="priceReset">رجّع النص الأصلي</button>
+    </div>
     <div class="card"><h2>زرار الواتساب</h2>
       <div class="toggles"><label class="sw"><input type="checkbox" name="show_whatsapp_button"${chk('show_whatsapp_button')}><span></span> إظهار زرار "استفسار على واتساب" في الموقع</label></div>
     </div>
@@ -684,12 +704,16 @@ $('#setForm').addEventListener('input', debounce(paintPreview, 120));
 $('#setForm').addEventListener('click', e => {
   const chip = e.target.closest('[data-var]');
   if (chip) {
-    const el = lastTpl || $('#s-success_message');
+    const el = chip.closest('#priceCard') ? $('#s-price_msg') : lastTpl || $('#s-success_message');
     const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
     el.value = el.value.slice(0, a) + chip.dataset.var + el.value.slice(b);
     el.focus();
     el.setSelectionRange(a + chip.dataset.var.length, a + chip.dataset.var.length);
     return paintPreview();
+  }
+  if (e.target.id === 'priceReset') {
+    $('#s-price_msg').value = DEFAULT_SETTINGS.price_msg;
+    return toast('رجع النص الأصلي — دوس "حفظ التعديلات" عشان يتطبق');
   }
   if (e.target.id === 'msgReset') {
     MSG_KEYS.forEach(k => { $('#s-' + k).value = DEFAULT_SETTINGS[k]; });
@@ -727,6 +751,7 @@ $('#setForm').addEventListener('submit', async e => {
     instapay_number: normalizePhone(v('instapay_number')),
     instapay_name: v('instapay_name'),
     ...Object.fromEntries(MSG_KEYS.map(k => [k, v(k)])),
+    price_msg: v('price_msg').replace(/\r\n/g, '\n') || DEFAULT_SETTINGS.price_msg,
     whatsapp_number: v('whatsapp_number').replace(/[^\d]/g, '').replace(/^00/, '').replace(/^0(?=1)/, '20'),
   };
   if (!out.store_name) { err.textContent = 'اكتب اسم المحل.'; return $('#s-store_name').focus(); }
@@ -745,6 +770,26 @@ $('#setForm').addEventListener('submit', async e => {
     toast('الإعدادات اتحفظت ✓ — هتظهر في الموقع مع أول تحديث للصفحة');
   } catch (x) { handle(x); }
   finally { busy(btn, false); }
+});
+/* نسخة احتياطية */
+const BK = 'ebda3_backup_at';
+function paintBackup() {
+  let at = 0;
+  try { at = Number(localStorage.getItem(BK)) || 0; } catch { /* */ }
+  $('#bkInfo').textContent = at ? `آخر نسخة نزلت على الجهاز ده: ${fmtDate(at)}` : 'لسه مانزلتش نسخة على الجهاز ده.';
+}
+paintBackup();
+$('#bkBtn').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  busy(btn, true, 'جاري التجهيز…');
+  try {
+    const n = await downloadBackup(api);
+    try { localStorage.setItem(BK, Date.now()); } catch { /* */ }
+    paintBackup();
+    toast(`النسخة نزلت ✓ (${formatNumber(n.orders)} طلب، ${formatNumber(n.customers)} عميل، ${formatNumber(n.books)} كتاب)`, { ms: 6000 });
+  } catch (x) {
+    if (x.message === 'xlsx' || x.message === 'incomplete') toast('النسخة ماكملتش. اتأكد من الإنترنت وحاول تاني.', { type: 'err', ms: 6000 }); else handle(x);
+  } finally { busy(btn, false); }
 });
 $('#pwForm').addEventListener('submit', async e => {
   e.preventDefault();

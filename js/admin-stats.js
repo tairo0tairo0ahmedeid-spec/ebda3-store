@@ -1,13 +1,15 @@
 // قسم الزوار: كام واحد دخل، اختار كتب، وحجز
 import { GRADES } from './config.js';
-import { escapeHtml as esc, formatNumber as num } from './utils.js';
+import { escapeHtml as esc, formatNumber as num, formatPrice } from './utils.js';
 
 const $ = s => document.querySelector(s);
 const GRADE = Object.fromEntries(GRADES.map(g => [g.id, g]));
 const SRC = { direct: 'فتحوا اللينك على طول', facebook: 'فيسبوك', instagram: 'إنستجرام', whatsapp: 'واتساب', tiktok: 'تيك توك', google: 'جوجل', other: 'مواقع تانية' };
-const RANGES = { today: 'النهارده', yesterday: 'امبارح', week: 'آخر 7 أيام', month: 'آخر 30 يوم', all: 'الكل' };
+const RANGES = { today: 'النهارده', yesterday: 'امبارح', week: 'آخر 7 أيام', month: 'آخر 30 يوم', prev: 'الشهر اللي فات', all: 'الكل' };
 const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const SPAN = { today: () => [day(), day()], yesterday: () => [day(-1), day(-1)], week: () => [day(-6), day()], month: () => [day(-29), day()], all: () => [null, day()] };
+const monthDay = (m, d) => { const n = new Date(); const x = new Date(n.getFullYear(), n.getMonth() + m, d); return day(Math.round((x - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5)); };
+const SPAN = {
+  prev: () => [monthDay(-1, 1), monthDay(0, 0)], today: () => [day(), day()], yesterday: () => [day(-1), day(-1)], week: () => [day(-6), day()], month: () => [day(-29), day()], all: () => [null, day()] };
 const fmt = o => new Intl.DateTimeFormat('ar-EG-u-nu-latn', o);
 const LONG = { hour: fmt({ hour: 'numeric' }), day: fmt({ weekday: 'long', day: 'numeric', month: 'long' }), month: fmt({ month: 'long', year: 'numeric' }) };
 const SHORT = { hour: fmt({ hour: 'numeric' }), day: fmt({ day: 'numeric', month: 'short' }), month: fmt({ month: 'short' }) };
@@ -15,9 +17,11 @@ const people = n => (n === 1 ? 'زائر واحد' : n === 2 ? 'زائرين' : 
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0) + '%';
 
 let ctx, range = 'today', seq = 0;
+const paintRange = () => { $('#vRange').innerHTML = Object.entries(RANGES).map(([k, l]) => `<button type="button" class="chip" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join(''); };
+export function setRange(r) { if (RANGES[r]) { range = r; if (ctx) paintRange(); } }
 export function initStats(c) {
   ctx = c;
-  $('#vRange').innerHTML = Object.entries(RANGES).map(([k, l]) => `<button type="button" class="chip" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('');
+  paintRange();
   $('#vRange').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
     range = b.dataset.r;
@@ -36,8 +40,13 @@ export async function loadStats() {
   if (!out.children.length) out.innerHTML = '<div class="sk"></div><div class="sk"></div>';
   out.setAttribute('aria-busy', 'true');
   try {
-    const s = await ctx.api.siteStats(...SPAN[range]());
-    if (my === seq) out.innerHTML = view(s);
+    const [a, b] = SPAN[range](), from = a && new Date(a + 'T00:00:00'), to = new Date(b + 'T00:00:00');
+    to.setDate(to.getDate() + 1);
+    // المقارنة: نفس الطول قبلها، ولو الفترة لسه شغالة فلحد نفس الساعة
+    const end = new Date(Math.min(to, Date.now())), len = from && to - from;
+    const [s, now, old] = await Promise.all([ctx.api.siteStats(a, b), ctx.api.summary(from && from.toISOString(), to.toISOString()),
+      from && ctx.api.summary(new Date(from - len).toISOString(), new Date(end - len).toISOString())]);
+    if (my === seq) out.innerHTML = summary(now, old) + '<h2 class="v-h">زوار الموقع</h2>' + view(s);
   } catch (e) {
     if (my !== seq) return;
     out.innerHTML = '<div class="empty"><b>مش قادرين نحمّل الإحصائيات</b></div>';
@@ -57,6 +66,17 @@ function tip(e) {
 
 const bar = (label, n, max, extra = '', pre = '') => `<li><div class="v-l"><span>${pre}${esc(label)}</span><span class="v-n"><b>${num(n)}</b>${extra ? ` <small>${extra}</small>` : ''}</span></div>
   <div class="v-track"><i style="width:${max ? (n / max) * 100 : 0}%"></i></div></li>`;
+function summary(s, old) {
+  const money = s.cash + s.instapay, was = v => (old ? `قبلها: ${v}` : '');
+  const tile = (l, v, sub) => `<div class="m-tile"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`;
+  return `<div class="m-tiles">
+    ${tile('الطلبات', num(s.orders), [was(old && num(old.orders)), s.cancelled ? `ملغي: ${num(s.cancelled)}` : ''].filter(Boolean).join(' · '))}
+    ${tile('الكتب المطلوبة', num(s.books), was(old && num(old.books)))}
+    ${tile('قيمة الطلبات', formatPrice(s.value), was(old && num(old.value)))}
+    ${tile('اتحصّل', formatPrice(money), money ? `كاش ${num(s.cash)} · إنستاباي ${num(s.instapay)}` : was(old && num(old.cash + old.instapay)))}
+    ${tile('مكالمات العملاء', num(s.calls), s.converted ? `${num(s.converted)} بقوا عملاء` : '')}
+  </div>${s.top.length ? `<section class="card v-top"><h2>أكتر كتب اتطلبت</h2><ul class="v-bars">${s.top.map(b => bar(b.name, b.n, s.top[0].n, '', `<em class="kid" style="${ctx.stageVars(b.grade_id)}">${esc(GRADE[b.grade_id]?.short || '')}</em> `)).join('')}</ul></section>` : ''}`;
+}
 function view(s) {
   if (!s.visitors) return `<div class="empty"><b>مفيش زوار في الفترة دي</b>${range === 'all' ? 'العدّ بيبدأ من يوم ما القسم ده اتنشر' : 'جرّب فترة أطول'}</div>`;
   const steps = [['دخلوا الموقع', s.visitors], ['اختاروا كتاب أو أكتر', s.added], ['فتحوا بيانات الحجز', s.form], ['حجزوا', s.ordered]];
