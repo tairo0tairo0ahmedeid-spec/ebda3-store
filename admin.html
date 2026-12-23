@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#0B3B3C">
 <title>لوحة الإدارة — مطبعة إبداع</title>
 <link rel="icon" href="/assets/favicon-48.png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/assets/app-apple.png">
+<link rel="manifest" href="/admin-manifest.json">
+<meta name="apple-mobile-web-app-title" content="إدارة إبداع">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Cairo:wght@400;600;700&display=swap">
@@ -72,6 +75,8 @@
     <button type="button" class="btn sm" id="simulate">جرّب تنبيه طلب جديد</button>
   </div>
   <div class="closed-bar" id="closedBar" hidden>استقبال الطلبات <b>متوقف</b> دلوقتي — الزباين مش هيقدروا يحجزوا. <button type="button" class="link" data-goto="settings">تغيير</button></div>
+
+  <div class="app-bar" id="appBar" hidden>خلي كل طلب جديد يوصلك بتنبيه على الجهاز ده. <button type="button" class="btn sm primary" id="appBarOn">فعّل التنبيهات</button><button type="button" class="link" id="appBarHide">مش دلوقتي</button></div>
 
   <main id="main">
     <!-- الطلبات -->
@@ -163,6 +168,16 @@
     <!-- الإعدادات -->
     <section class="tab" id="tab-settings" aria-labelledby="hSet" hidden>
       <div class="head"><h1 id="hSet">الإعدادات</h1></div>
+      <div class="setform card" id="appCard">
+        <h2>التطبيق والتنبيهات</h2>
+        <div class="app-row"><div><b>تنبيه بكل طلب جديد</b><p class="hint" id="pushHint"></p>
+            <button type="button" class="link" id="pushTest" hidden>ابعت تنبيه تجريبي</button></div>
+          <label class="sw"><input type="checkbox" id="pushSw" aria-label="تنبيه بكل طلب جديد على الجهاز ده"><span></span></label></div>
+        <div class="app-row"><div><b>اللوحة كتطبيق</b><p class="hint" id="appState"></p></div>
+          <button type="button" class="btn sm primary" id="appInstall" hidden>نزّل التطبيق</button></div>
+        <div class="app-row"><div><b>صوت الطلب الجديد</b><p class="hint">بيشتغل واللوحة مفتوحة. وهي مقفولة، الجهاز بيستخدم صوت التنبيهات بتاعه.</p></div>
+          <button type="button" class="btn sm" id="soundTest">اسمع الصوت</button></div>
+      </div>
       <form id="setForm" class="setform" novalidate></form>
       <form id="pwForm" class="setform card" novalidate>
         <h2>تغيير كلمة السر</h2>

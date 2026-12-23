@@ -4,6 +4,7 @@ import { escapeHtml as esc, formatNumber, formatPrice, normalizePhone, isValidPh
 import { createBackend, isDemo, DataError } from './admin-data.js';
 import { loadImage, renderCover, toWebp } from './image-tool.js';
 import { successHTML } from './success-view.js';
+import { initApp, disablePush, chime } from './admin-app.js';
 import { initCustomers, reloadCustomers, refreshDue } from './admin-customers.js';
 
 const $ = s => document.querySelector(s);
@@ -69,25 +70,6 @@ function ago(iso) {
   return fmtDate(iso);
 }
 
-/* صوت تنبيه بسيط (من غير ملفات) */
-let audio;
-function beep() {
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const t = audio.currentTime;
-    [880, 1320].forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.frequency.value = f; o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, t + i * 0.16);
-      g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.16 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.3);
-      o.connect(g).connect(audio.destination);
-      o.start(t + i * 0.16); o.stop(t + i * 0.16 + 0.32);
-    });
-  } catch { /* مفيش صوت */ }
-}
-document.addEventListener('pointerdown', () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* */ } }, { once: true });
-
 /* ===================== الدخول ===================== */
 function showLogin() {
   $('#app').hidden = true;
@@ -121,7 +103,7 @@ $('#loginForm').addEventListener('submit', async e => {
     $('#pw').select();
   } finally { busy(btn, false); }
 });
-$('#logout').addEventListener('click', async () => { showLogin(); loaded.clear(); await api.signOut(); location.hash = ''; location.reload(); });
+$('#logout').addEventListener('click', async () => { showLogin(); loaded.clear(); try { await disablePush(); } catch { /* */ } await api.signOut(); location.hash = ''; location.reload(); });
 
 /* ===================== التبويبات ===================== */
 const TABS = ['orders', 'customers', 'books', 'prep', 'settings'];
@@ -148,6 +130,7 @@ async function showApp() {
   try { settings = await api.getSettings(); } catch (e) { handle(e); }
   $('#closedBar').hidden = settings.orders_open !== 'false';
   startRealtime();
+  initApp({ api, toast, handle, isDemo, go, openOrders: () => { go('orders'); reloadOrders(); } });
   refreshDue({ api, toast, busy, handle, confirmBox, ago, fmtDate, stageVars, storeName: () => settings.store_name });
   go(location.hash.slice(1) || 'orders');
 }
@@ -254,7 +237,7 @@ function startRealtime() {
     let o;
     try { o = await api.getOrder(id); } catch { return; }
     if (!o) return;
-    beep();
+    chime();
     const seen = tab === 'orders' && document.visibilityState === 'visible';
     if (!seen) { newCount++; $('#newBadge').hidden = false; $('#newBadge').textContent = newCount; document.title = `(${newCount}) ${baseTitle}`; }
     toast(`طلب جديد #${o.order_no} — ${o.customer_name} (${formatPrice(o.total)})`, { type: 'new', ms: 8000, action: 'عرض', onAction: () => go('orders') });
@@ -267,7 +250,11 @@ function startRealtime() {
   });
 }
 function clearNew() { newCount = 0; $('#newBadge').hidden = true; document.title = baseTitle; }
+let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  // التطبيق رجع قدامك بعد فترة: ممكن تكون فاتتنا طلبات وهو نايم
+  else if (hiddenAt && Date.now() - hiddenAt > 60000 && !$('#app').hidden && loaded.has('orders') && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) reloadOrders();
   if (document.visibilityState === 'visible' && tab === 'orders' && !$('#app').hidden) { clearNew(); if (loaded.has('orders')) renderChips(); }
 });
 $('#simulate').addEventListener('click', () => api.simulateOrder && api.simulateOrder());

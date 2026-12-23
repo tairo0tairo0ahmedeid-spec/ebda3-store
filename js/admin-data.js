@@ -53,6 +53,11 @@ function supabaseBackend() {
     return x;
   }
 
+  async function callPush(body) {
+    const { data, error } = await sb.functions.invoke('order-push', { body });
+    if (error) throw new DataError(error.name === 'FunctionsFetchError' ? 'network' : error.context?.status === 401 ? 'auth' : 'unknown', error.message);
+    return data;
+  }
   // فلتر العملاء: kind + (outcome أو due) + الصف + البحث
   function custQuery({ kind, status, grade, q, today }, select = CUST_FIELDS, opts) {
     let x = sb.from('customers').select(select, opts).eq('kind', kind);
@@ -104,6 +109,11 @@ function supabaseBackend() {
       const { data, error } = await sb.rpc('log_call', { p_customer: id, p_outcome: outcome, p_next: next });
       fail(error); return data;
     },
+    // تنبيهات الأجهزة
+    async pushKey() { return (await callPush({ action: 'key' })).key; },
+    async testPush(endpoint) { return callPush({ action: 'test', endpoint }); },
+    async savePush(row) { const { error } = await sb.from('push_subscriptions').upsert(row); fail(error); },
+    async deletePush(endpoint) { const { error } = await sb.from('push_subscriptions').delete().eq('endpoint', endpoint); fail(error); },
     async deleteCall(callId) { const { error } = await sb.from('customer_calls').delete().eq('id', callId); fail(error); },
 
     async session() { const { data } = await sb.auth.getSession(); return data.session; },

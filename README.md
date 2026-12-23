@@ -15,12 +15,14 @@ HTML + CSS + JavaScript عادي (ES Modules). مفيش npm ولا خطوة بن
 | `js/config.js` | رابط Supabase والمفتاح العام والصفوف والإعدادات الافتراضية |
 | `js/api.js` | اتصال صفحة الزبون بـ Supabase (fetch) |
 | `js/admin-data.js` | اتصال اللوحة (supabase-js) + الوضع التجريبي |
+| `js/admin-app.js` + `admin-sw.js` + `admin-manifest.json` | اللوحة كتطبيق: التثبيت، التنبيهات، وصوت الطلب |
 | `js/admin-customers.js` | قسم العملاء: محتملون، مكالمات، متابعة، تحويل لعميل |
 | `js/customers-import.js` | قراءة ملف الإكسل وفهم الأعمدة والصفوف |
 | `js/success-view.js` | رسالة تأكيد الطلب (مشتركة بين الموقع ومعاينة اللوحة) |
 | `js/image-tool.js` | توحيد صور الأغلفة (قص + 3:4 + WebP) |
 | `supabase/schema.sql` | الجداول والصلاحيات والدوال (يتشغل مرة في SQL Editor) |
 | `supabase/customers.sql` | جداول العملاء (يتشغل بعد `schema.sql`) |
+| `supabase/push.sql` + `supabase/functions/order-push` | إرسال تنبيه مع كل طلب (الدالة بتتنشر من Supabase وVerify JWT مقفول) |
 | `supabase/seed.sql` | الكتب الأولية |
 
 ## الأمان

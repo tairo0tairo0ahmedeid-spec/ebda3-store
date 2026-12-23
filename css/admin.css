@@ -47,8 +47,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky-400)
 /* سويتش */
 .sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;user-select:none}
 .sw input{position:absolute;opacity:0;pointer-events:none}
-.sw span{position:relative;width:46px;height:26px;border-radius:99px;background:#CBD5E0;transition:background .2s;flex:none}
-.sw span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
+.sw span:not(.sr){position:relative;width:46px;height:26px;border-radius:99px;background:#CBD5E0;transition:background .2s;flex:none}
+.sw span:not(.sr)::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s var(--ease)}
 .sw input:checked+span{background:var(--success)}
 .sw input:checked+span::after{transform:translateX(-20px)}
 .sw input:focus-visible+span{outline:3px solid var(--sky-400);outline-offset:2px}
@@ -66,7 +66,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky-400)
 .demo-hint{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);font-size:13px;color:var(--gold-ink)}
 
 /* ---------- الهيكل ---------- */
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-family:var(--f-head);font-weight:700}
 .brand img{width:76px;height:auto}
 .brand span{font-size:13px;color:var(--ink-2);border-inline-start:1px solid var(--line);padding-inline-start:8px}
@@ -81,6 +81,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sky-400)
 .demo-bar,.closed-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:8px 16px;font-size:14px;text-align:center}
 .demo-bar{background:var(--warn-soft);color:var(--gold-ink)}
 .closed-bar{background:var(--danger-soft);color:var(--danger)}
+.app-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:8px 16px;font-size:14px;text-align:center;background:var(--sky-50);color:var(--sky-700)}
 main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .head h1{font-size:24px}
@@ -226,6 +227,10 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .setform{max-width:720px;margin-bottom:18px}
 .setform h2{font-size:18px;margin-bottom:12px}
 .setform .card{margin-bottom:14px}
+.app-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.app-row>div{flex:1;min-width:0}
+.app-row p{margin:2px 0 0}
+.app-row .btn{flex:none}
 .big-switch{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--r);margin-bottom:14px;border:2px solid var(--success);background:#EAF7F0}
 .big-switch.off{border-color:var(--danger);background:var(--danger-soft)}
 .big-switch b{display:block;font-size:17px}
@@ -296,7 +301,7 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 /* ---------- موبايل ---------- */
 @media (max-width:760px){
   body{padding-bottom:72px}
-  .top{padding:8px 12px}
+  .top{padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
   .tabs{position:fixed;inset-inline:0;bottom:0;z-index:40;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surface);
     border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
   .tabs button{flex-direction:column;gap:0;min-height:52px;padding:4px;font-size:12px}
@@ -327,7 +332,7 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 
 /* ---------- طباعة تقرير التجهيز ---------- */
 @media print{
-  .top,.demo-bar,.closed-bar,.tabs,.head .actions,.filters,#tab-prep>.muted,.toasts{display:none!important}
+  .top,.demo-bar,.closed-bar,.app-bar,.tabs,.head .actions,.filters,#tab-prep>.muted,.toasts{display:none!important}
   body{background:#fff;padding:0}
   main{padding:0;max-width:none}
   .tab:not(#tab-prep){display:none!important}
