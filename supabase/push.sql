@@ -25,6 +25,8 @@ create table if not exists public.push_config (key text primary key, value text 
 alter table public.push_config enable row level security;
 revoke all on public.push_config from anon, authenticated;
 grant select, insert on public.push_config to service_role;
+-- الدالة بتقرا بيانات الطلب (قراءة بس) عشان تكتبها في التنبيه
+grant select on public.orders, public.order_items to service_role;
 insert into public.push_config values ('hook', gen_random_uuid()::text || gen_random_uuid()::text) on conflict (key) do nothing;
 
 -- طلب جديد ← ننادي الدالة (بعد ما الطلب يتحفظ). أي مشكلة هنا عمرها ما توقف الطلب نفسه
